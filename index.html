@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS CDN (https://sheetjs.com/) untuk Impor & Ekspor Excel (.xlsx / .xls) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
   <style>
     :root {
@@ -33,6 +35,8 @@
       --success-bg: #E6F2EE;
       --danger: #A63F46;
       --danger-bg: #F9EAEA;
+      --warning: #9A6B1F;
+      --warning-bg: #FDF5E6;
       --shadow-xs: 0 1px 3px rgba(16, 28, 44, 0.05);
       --shadow-sm: 0 4px 14px rgba(16, 28, 44, 0.06);
       --shadow-md: 0 10px 28px rgba(16, 28, 44, 0.09);
@@ -99,14 +103,18 @@
       transform: translateY(1px);
     }
 
-    /* Dusty Rose primary accent with high-contrast Midnight Navy ink */
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .btn-accent {
       background-color: var(--dusty-rose);
       color: var(--navy);
       border-color: rgba(16, 28, 44, 0.12);
     }
 
-    .btn-accent:hover {
+    .btn-accent:hover:not(:disabled) {
       background-color: var(--dusty-rose-hover);
       box-shadow: 0 6px 18px rgba(214, 166, 173, 0.42);
     }
@@ -116,7 +124,7 @@
       color: var(--warm-ivory);
     }
 
-    .btn-navy:hover {
+    .btn-navy:hover:not(:disabled) {
       background-color: var(--deep-blue);
       box-shadow: 0 6px 16px rgba(16, 28, 44, 0.22);
     }
@@ -126,9 +134,20 @@
       color: var(--navy);
     }
 
-    .btn-gold:hover {
+    .btn-gold:hover:not(:disabled) {
       filter: brightness(1.06);
       box-shadow: 0 6px 16px rgba(197, 164, 109, 0.35);
+    }
+
+    .btn-excel {
+      background-color: var(--success-bg);
+      color: var(--success);
+      border-color: rgba(47, 111, 94, 0.28);
+    }
+
+    .btn-excel:hover:not(:disabled) {
+      background-color: var(--success);
+      color: var(--white);
     }
 
     .btn-outline {
@@ -137,7 +156,7 @@
       color: var(--navy);
     }
 
-    .btn-outline:hover {
+    .btn-outline:hover:not(:disabled) {
       border-color: var(--navy);
       background-color: var(--ivory-card);
     }
@@ -148,7 +167,7 @@
       color: var(--warm-ivory);
     }
 
-    .btn-outline-light:hover {
+    .btn-outline-light:hover:not(:disabled) {
       border-color: var(--champagne-gold);
       color: var(--champagne-gold);
       background-color: rgba(255, 255, 255, 0.05);
@@ -159,7 +178,7 @@
       color: var(--danger);
     }
 
-    .btn-danger-soft:hover {
+    .btn-danger-soft:hover:not(:disabled) {
       background-color: var(--danger);
       color: var(--white);
     }
@@ -223,6 +242,29 @@
       background: var(--champagne-gold-soft);
       color: #7D602E;
       border: 1px dashed var(--champagne-gold);
+    }
+
+    /* Excel Action Toolbar */
+    .excel-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--ivory-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 16px;
+    }
+
+    .excel-toolbar-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--deep-blue);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-right: auto;
     }
 
     /* ==================== VIEW MANAGEMENT ==================== */
@@ -1065,6 +1107,14 @@
       color: var(--navy);
     }
 
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
     .chart-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1098,6 +1148,7 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       border-bottom: 1px solid var(--border);
+      white-space: nowrap;
     }
 
     td {
@@ -1114,7 +1165,7 @@
       background: rgba(245, 242, 234, 0.5);
     }
 
-    /* Modals & Toast */
+    /* Modals & Excel Wizard */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -1135,12 +1186,16 @@
       background: var(--white);
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      max-width: 540px;
+      max-width: 560px;
       width: 100%;
       padding: 26px;
       box-shadow: var(--shadow-lg);
-      max-height: 90vh;
+      max-height: 92vh;
       overflow-y: auto;
+    }
+
+    .modal-card-wide {
+      max-width: 920px;
     }
 
     .modal-top {
@@ -1162,6 +1217,68 @@
       color: var(--navy);
     }
 
+    .upload-dropzone {
+      border: 2px dashed var(--champagne-gold);
+      background: var(--ivory-card);
+      border-radius: 12px;
+      padding: 24px 18px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .upload-dropzone:hover, .upload-dropzone.dragover {
+      background: var(--champagne-gold-soft);
+      border-color: var(--navy);
+    }
+
+    .validation-alert {
+      padding: 12px 15px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      margin: 14px 0;
+      line-height: 1.55;
+    }
+
+    .validation-alert.error {
+      background: var(--danger-bg);
+      border: 1px solid rgba(166, 63, 70, 0.35);
+      color: var(--danger);
+    }
+
+    .validation-alert.success {
+      background: var(--success-bg);
+      border: 1px solid rgba(47, 111, 94, 0.35);
+      color: var(--success);
+    }
+
+    .validation-alert.warning {
+      background: var(--warning-bg);
+      border: 1px solid rgba(154, 107, 31, 0.35);
+      color: var(--warning);
+    }
+
+    .import-mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .import-mode-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      background: var(--ivory-card);
+      transition: var(--transition);
+    }
+
+    .import-mode-card.active {
+      border-color: var(--navy);
+      background: var(--soft-blush-bg);
+    }
+
     .toast-box {
       position: fixed;
       bottom: 22px;
@@ -1177,6 +1294,7 @@
       transform: translateY(130%);
       opacity: 0;
       transition: all 0.28s ease;
+      max-width: 420px;
     }
 
     .toast-box.show {
@@ -1195,9 +1313,23 @@
       color: var(--navy);
     }
 
+    /* Switch toggle for settings */
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .switch-row:last-child {
+      border-bottom: none;
+    }
+
     /* Responsive Breakpoints */
     @media (max-width: 980px) {
-      .hero-container, .chart-grid, .auth-split {
+      .hero-container, .chart-grid, .auth-split, .import-mode-grid {
         grid-template-columns: 1fr;
       }
       .auth-left {
@@ -1295,7 +1427,7 @@
       </div>
     </nav>
 
-    <!-- Hero Section (Tanpa angka klaim pencapaian yang tidak memiliki sumber data nyata) -->
+    <!-- Hero Section -->
     <header id="beranda" class="hero">
       <div class="hero-container">
         <div>
@@ -1343,10 +1475,10 @@
           </div>
 
           <div class="workspace-module">
-            <div class="module-icon"><i class="fa-solid fa-chart-pie"></i></div>
+            <div class="module-icon"><i class="fa-solid fa-file-excel"></i></div>
             <div>
-              <strong style="color:var(--white); font-size:0.92rem; display:block;">Keuangan & Analisis Real-Time</strong>
-              <span style="font-size:0.8rem; color:rgba(245,242,234,0.74);">Laporan laba rugi, arus kas, neraca, dan visualisasi pertumbuhan.</span>
+              <strong style="color:var(--white); font-size:0.92rem; display:block;">Impor & Ekspor Excel Terintegrasi</strong>
+              <span style="font-size:0.8rem; color:rgba(245,242,234,0.74);">Unggah laporan penjualan, stok, dan keuangan langsung ke sistem.</span>
             </div>
           </div>
 
@@ -1419,7 +1551,7 @@
       <div class="section-head">
         <span class="section-kicker">Katalog Terpadu</span>
         <h2>Marketplace Produk Mitra</h2>
-        <p>Produk yang ditambahkan oleh Pemilik Bisnis di dashboard akan langsung muncul di sini. <span class="demo-tag">Data Demonstrasi</span></p>
+        <p>Produk yang ditambahkan atau diimpor Pemilik Bisnis di dashboard akan langsung muncul di sini. <span class="demo-tag">Data Demonstrasi</span></p>
       </div>
       <div id="landing-marketplace-grid" class="grid-4"></div>
     </section>
@@ -1528,7 +1660,7 @@
               Satu Ruang Kerja untuk Mengelola & Mengembangkan Bisnis Anda.
             </h1>
             <p style="color:rgba(245,242,234,0.82); font-size:0.96rem; line-height:1.7;">
-              Hubungkan operasional harian, katalog penjualan, pembukuan keuangan, analisis data, dan peluang permodalan dalam satu platform terintegrasi.
+              Hubungkan operasional harian, katalog penjualan, pembukuan keuangan, impor data Excel, analisis, dan peluang permodalan dalam satu platform terintegrasi.
             </p>
           </div>
         </div>
@@ -1575,7 +1707,6 @@
               </button>
             </form>
 
-            <!-- Akses Cepat Simulasi -->
             <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
               <div style="font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase;">Masuk Cepat Akun Simulasi:</div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1681,7 +1812,6 @@
   <!-- ==================== 5. DASHBOARD PEMILIK BISNIS ==================== -->
   <div id="view-owner" class="app-view">
     <div class="dash-shell">
-      <!-- Sidebar dengan HANYA 7 Menu Utama + Submenu yang muncul saat menu diklik -->
       <aside class="sidebar" id="sidebar-owner">
         <div class="sidebar-top">
           <div class="brand" onclick="switchAppView('view-landing')">
@@ -1831,11 +1961,14 @@
             <button class="mobile-sidebar-btn" onclick="toggleSidebar('owner')"><i class="fa-solid fa-bars"></i> Menu</button>
             <div>
               <h2 id="owner-topbar-title" style="font-size:1.22rem; color:var(--navy);">Ringkasan Bisnis</h2>
-              <span id="owner-topbar-sub" style="font-size:0.78rem; color:var(--text-muted);">Data Terisolasi per Akun Bisnis • Mata Uang: Rupiah (Rp)</span>
+              <span id="owner-topbar-sub" style="font-size:0.78rem; color:var(--text-muted);">Data Terisolasi per Akun Bisnis • Format Tanggal DD/MM/YYYY • Mata Uang Rupiah (Rp)</span>
             </div>
           </div>
 
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-excel btn-sm" onclick="openExcelWizard('produk')">
+              <i class="fa-solid fa-file-excel"></i> Pusat Impor / Ekspor Excel
+            </button>
             <select id="owner-biz-switcher" class="form-control" style="padding:7px 12px; font-size:0.84rem; width:auto;" onchange="switchActiveBusiness(this.value)" title="Beralih Akun Bisnis Simulasi"></select>
             <button class="btn btn-outline btn-sm" onclick="resetAllDemoData()" title="Pulihkan Data Awal">
               <i class="fa-solid fa-rotate-left"></i> Reset Simulasi
@@ -2002,6 +2135,104 @@
   </div>
 
   <!-- ==================== MODALS ==================== -->
+  <!-- Modal Wizard Impor & Ekspor Excel (SheetJS) -->
+  <div id="modal-excel-wizard" class="modal-overlay" onclick="closeBackdrop(event, 'modal-excel-wizard')">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-top">
+        <div>
+          <h3 style="display:flex; align-items:center; gap:8px;">
+            <i class="fa-solid fa-file-excel" style="color:var(--success);"></i> Impor & Ekspor Data Excel
+          </h3>
+          <span style="font-size:0.8rem; color:var(--text-muted);">Format file .xlsx / .xls • Tanggal DD/MM/YYYY • Angka Rupiah (Rp)</span>
+        </div>
+        <button class="icon-close" onclick="closeModal('modal-excel-wizard')">✕</button>
+      </div>
+
+      <div class="grid-2" style="align-items:end; margin-bottom:14px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>1. Pilih Jenis Data & Template Excel</label>
+          <select id="excel-entity-select" class="form-control" onchange="onExcelEntityChange()">
+            <option value="produk">Produk dan Layanan</option>
+            <option value="stok">Persediaan dan Stok</option>
+            <option value="transaksi">Transaksi Penjualan</option>
+            <option value="pembelian">Pembelian</option>
+            <option value="pelanggan">Data Pelanggan</option>
+            <option value="pemasukan">Pemasukan</option>
+            <option value="pengeluaran">Pengeluaran</option>
+            <option value="utang-piutang">Utang dan Piutang</option>
+            <option value="aset">Aset Bisnis</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-excel btn-sm" onclick="downloadSelectedExcelTemplate()">
+            <i class="fa-solid fa-download"></i> Unduh Template Excel
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportSelectedEntityToExcel()">
+            <i class="fa-solid fa-file-export"></i> Ekspor Data Saat Ini
+          </button>
+        </div>
+      </div>
+
+      <div id="excel-schema-hint" style="padding:10px 14px; background:var(--ivory-card); border:1px solid var(--border); border-radius:9px; font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;"></div>
+
+      <!-- Upload Dropzone -->
+      <div class="upload-dropzone" id="excel-dropzone" onclick="document.getElementById('excel-file-input').click()">
+        <i class="fa-solid fa-cloud-arrow-up" style="font-size:1.85rem; color:var(--deep-blue); margin-bottom:8px;"></i>
+        <div style="font-weight:700; color:var(--navy);">2. Unggah File Excel (.xlsx atau .xls)</div>
+        <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Klik untuk memilih file dari komputer/HP Anda atau seret file ke area ini</div>
+        <input type="file" id="excel-file-input" accept=".xlsx,.xls" style="display:none;" onchange="handleExcelFileSelected(event)" />
+      </div>
+
+      <!-- Preview & Validation Section -->
+      <div id="excel-preview-area" style="display:none; margin-top:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+          <h4 style="font-size:0.98rem; color:var(--navy);">
+            3. Pratinjau & Validasi Data (<span id="excel-filename-badge" class="tabular"></span>)
+          </h4>
+          <button type="button" class="btn btn-outline btn-xs" onclick="clearExcelPreview()">
+            <i class="fa-solid fa-xmark"></i> Ganti File
+          </button>
+        </div>
+
+        <div id="excel-validation-summary"></div>
+
+        <!-- Pilihan Mode Impor -->
+        <label style="font-size:0.84rem; font-weight:700; color:var(--navy); display:block; margin-top:12px;">Pilih Metode Impor Data:</label>
+        <div class="import-mode-grid">
+          <div class="import-mode-card active" id="mode-card-add" onclick="setExcelImportMode('add')">
+            <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:var(--navy); font-size:0.88rem;">
+              <i class="fa-solid fa-plus-circle" style="color:var(--success);"></i> Tambah Data Baru
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;" id="mode-desc-add">
+              Menambahkan seluruh baris valid sebagai catatan baru ke sistem.
+            </div>
+          </div>
+          <div class="import-mode-card" id="mode-card-update" onclick="setExcelImportMode('update')">
+            <div style="display:flex; align-items:center; gap:8px; font-weight:700; color:var(--navy); font-size:0.88rem;">
+              <i class="fa-solid fa-arrows-rotate" style="color:var(--deep-blue);"></i> Perbarui Data yang Sudah Ada
+            </div>
+            <div style="font-size:0.78rem; color:var(--text-muted); margin-top:3px;" id="mode-desc-update">
+              Memperbarui data yang memiliki Kode/ID/Nama sama, dan menambahkan yang belum ada.
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Table -->
+        <div class="table-responsive" style="max-height:280px; border:1px solid var(--border); border-radius:10px; margin:12px 0 16px;">
+          <table id="excel-preview-table"></table>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('modal-excel-wizard')">Batal</button>
+          <button type="button" class="btn btn-accent" id="btn-confirm-excel-import" onclick="confirmExcelImport()">
+            <i class="fa-solid fa-check-double"></i> Konfirmasi Impor (<span id="excel-valid-count">0</span> Baris Valid)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Lupa Kata Sandi -->
   <div id="modal-forgot-password" class="modal-overlay" onclick="closeBackdrop(event, 'modal-forgot-password')">
     <div class="modal-card">
@@ -2019,7 +2250,7 @@
     </div>
   </div>
 
-  <!-- Modal Detail Bisnis (Publik / Pelanggan) -->
+  <!-- Modal Detail Bisnis -->
   <div id="modal-business-detail" class="modal-overlay" onclick="closeBackdrop(event, 'modal-business-detail')">
     <div class="modal-card">
       <div class="modal-top">
@@ -2161,9 +2392,62 @@
   <div id="toast-box" class="toast-box"></div>
 
   <script>
-    // ==================== UTILITIES & RUPIAH FORMATTER ====================
+    // ==================== UTILITIES, DATE & RUPIAH FORMATTERS ====================
     function formatRp(num) {
       return 'Rp ' + Math.round(Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function getTodayDDMMYYYY() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    // Parse Rupiah or numeric input from Excel (e.g. "Rp 150.000", "150,000", 150000)
+    function parseRupiahNumber(val) {
+      if (typeof val === 'number' && !isNaN(val)) return val;
+      if (val === null || val === undefined) return NaN;
+      let str = String(val).trim();
+      if (!str) return NaN;
+      // Remove "Rp", spaces, and Indonesian thousand dots if followed by 3 digits
+      str = str.replace(/rp/gi, '').replace(/\s+/g, '');
+      // If format has dots as thousand separators (e.g. 150.000)
+      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
+        str = str.replace(/\./g, '').replace(',', '.');
+      } else {
+        str = str.replace(/,/g, '');
+      }
+      const num = Number(str);
+      return isNaN(num) ? NaN : num;
+    }
+
+    // Strict DD/MM/YYYY parser (also supports Excel numeric date serials when user edits in Excel)
+    function parseDateDDMMYYYY(val) {
+      if (val === null || val === undefined || val === '') return null;
+      if (typeof val === 'number' && val > 20000 && val < 90000) {
+        // Excel serial date conversion
+        const utcDays = Math.floor(val - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        if (isNaN(dateObj.getTime())) return null;
+        const dd = String(dateObj.getUTCDate()).padStart(2, '0');
+        const mm = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+        const yyyy = dateObj.getUTCFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+      }
+      const str = String(val).trim();
+      const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(str);
+      if (!match) return null;
+      const day = parseInt(match[1], 10);
+      const month = parseInt(match[2], 10);
+      const year = parseInt(match[3], 10);
+      if (month < 1 || month > 12 || day < 1 || day > 31 || year < 2000 || year > 2100) return null;
+      const testDate = new Date(year, month - 1, day);
+      if (testDate.getFullYear() !== year || testDate.getMonth() !== month - 1 || testDate.getDate() !== day) {
+        return null;
+      }
+      return str;
     }
 
     function showToast(msg) {
@@ -2171,7 +2455,7 @@
       box.textContent = msg;
       box.classList.add('show');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.remove('show'), 3400);
+      window._toastTimer = setTimeout(() => box.classList.remove('show'), 3800);
     }
 
     function openModal(id) {
@@ -2186,7 +2470,7 @@
       if (e.target.id === id) closeModal(id);
     }
 
-    // ==================== CHART.JS INSTANCE REGISTRY ====================
+    // ==================== CHART.JS REGISTRY ====================
     window.bizCharts = {};
     function renderChart(canvasId, config) {
       const canvas = document.getElementById(canvasId);
@@ -2197,8 +2481,8 @@
       window.bizCharts[canvasId] = new Chart(canvas.getContext('2d'), config);
     }
 
-    // ==================== DEFAULT DEMONSTRATION DATA (ISOLATED PER BUSINESS) ====================
-    const STORAGE_KEY = 'bizspace_platform_v1';
+    // ==================== DEFAULT DEMONSTRATION DATA ====================
+    const STORAGE_KEY = 'bizspace_platform_v2';
 
     function getInitialState() {
       return {
@@ -2242,27 +2526,31 @@
               { id: 'KS-02', name: 'Cold Brew Aren 1 Liter', category: 'Minuman Botol', price: 85000, stock: 35, sold: 196, desc: 'Ekstrak kopi dingin 18 jam dipadukan gula aren organik.' },
               { id: 'KS-03', name: 'House Blend Espresso 1 Kg', category: 'Paket Kemitraan', price: 210000, stock: 26, sold: 88, desc: 'Racikan 70% Arabika dan 30% Robusta untuk kebutuhan kafe.' }
             ],
+            customers: [
+              { id: 'CUST-KS1', name: 'Nadia Kusuma', email: 'nadia.kusuma@email.id', phone: '081288994410', city: 'Yogyakarta', segment: 'Pelanggan Ritel' },
+              { id: 'CUST-KS2', name: 'Kafe Ruang Teduh', email: 'pengadaan@ruangteduh.id', phone: '081987654321', city: 'Sleman', segment: 'Mitra B2B' }
+            ],
             promotions: [
               { id: 'PR-1', code: 'SENJA10', title: 'Diskon Pelanggan Baru 10%', discountPct: 10, status: 'Aktif' },
               { id: 'PR-2', code: 'BUNDLING15', title: 'Promo Paket Roastery 15%', discountPct: 15, status: 'Aktif' }
             ],
             incomes: [
-              { id: 'INC-101', date: '2026-12-02', desc: 'Penjualan Kemitraan Kafe Mitra', category: 'Penjualan B2B', amount: 18500000 },
-              { id: 'INC-102', date: '2026-12-08', desc: 'Penjualan Harian Kedai & Marketplace', category: 'Penjualan Ritel', amount: 24200000 },
-              { id: 'INC-103', date: '2026-12-13', desc: 'Pesanan Hampers Korporat Akhir Tahun', category: 'Penjualan Produk', amount: 15800000 }
+              { id: 'INC-101', date: '02/12/2026', desc: 'Penjualan Kemitraan Kafe Mitra', category: 'Penjualan B2B', amount: 18500000 },
+              { id: 'INC-102', date: '08/12/2026', desc: 'Penjualan Harian Kedai & Marketplace', category: 'Penjualan Ritel', amount: 24200000 },
+              { id: 'INC-103', date: '13/12/2026', desc: 'Pesanan Hampers Korporat Akhir Tahun', category: 'Penjualan Produk', amount: 15800000 }
             ],
             expenses: [
-              { id: 'EXP-201', date: '2026-12-03', desc: 'Pembelian Green Bean Arabika Aceh & Flores', category: 'Bahan Baku', amount: 14200000 },
-              { id: 'EXP-202', date: '2026-12-07', desc: 'Gaji Barista & Tim Roastery', category: 'SDM & Operasional', amount: 12500000 },
-              { id: 'EXP-203', date: '2026-12-11', desc: 'Listrik, Air, Internet & Kemasan', category: 'Utilitas', amount: 4800000 }
+              { id: 'EXP-201', date: '03/12/2026', desc: 'Pembelian Green Bean Arabika Aceh & Flores', category: 'Bahan Baku', amount: 14200000 },
+              { id: 'EXP-202', date: '07/12/2026', desc: 'Gaji Barista & Tim Roastery', category: 'SDM & Operasional', amount: 12500000 },
+              { id: 'EXP-203', date: '11/12/2026', desc: 'Listrik, Air, Internet & Kemasan', category: 'Utilitas', amount: 4800000 }
             ],
             purchases: [
-              { id: 'PO-301', date: '2026-12-03', supplier: 'Koperasi Tani Gayo Mandiri', item: 'Green Bean Arabika 150 Kg', total: 14200000, status: 'Diterima' },
-              { id: 'PO-302', date: '2026-12-10', supplier: 'PT Kemas Ramah Lingkungan', item: 'Pouch Valve 1.000 Pcs', total: 3200000, status: 'Diterima' }
+              { id: 'PO-301', date: '03/12/2026', supplier: 'Koperasi Tani Gayo Mandiri', item: 'Green Bean Arabika 150 Kg', total: 14200000, status: 'Diterima' },
+              { id: 'PO-302', date: '10/12/2026', supplier: 'PT Kemas Ramah Lingkungan', item: 'Pouch Valve 1.000 Pcs', total: 3200000, status: 'Diterima' }
             ],
             debtsReceivables: [
-              { id: 'DR-1', party: 'Hotel Malioboro Heritage', type: 'Piutang Usaha', dueDate: '2026-12-28', amount: 8500000, status: 'Belum Lunas' },
-              { id: 'DR-2', party: 'CV Mesin Sangrai Nusantara', type: 'Utang Usaha', dueDate: '2027-01-15', amount: 6000000, status: 'Terjadwal' }
+              { id: 'DR-1', party: 'Hotel Malioboro Heritage', type: 'Piutang Usaha', dueDate: '28/12/2026', amount: 8500000, status: 'Belum Lunas' },
+              { id: 'DR-2', party: 'CV Mesin Sangrai Nusantara', type: 'Utang Usaha', dueDate: '15/01/2027', amount: 6000000, status: 'Terjadwal' }
             ],
             assets: [
               { id: 'AST-1', name: 'Mesin Roaster Kapasitas 15 Kg', category: 'Peralatan Produksi', value: 85000000, condition: 'Baik' },
@@ -2291,7 +2579,15 @@
             users: [
               { name: 'Dimas Aditya', role: 'Pemilik Utama', email: 'pemilik@kopisenja.id', status: 'Aktif' },
               { name: 'Sari Wulandari', role: 'Admin Keuangan', email: 'keuangan@kopisenja.id', status: 'Aktif' }
-            ]
+            ],
+            settings: {
+              taxEnabled: false,
+              publicVisible: true,
+              notifOrder: true,
+              notifLowStock: true,
+              notifFinance: true,
+              twoFactorSim: true
+            }
           },
 
           'aruna-fashion': {
@@ -2322,22 +2618,25 @@
               { id: 'AF-02', name: 'Kemeja Serat Rami Minimalis', category: 'Atasan Linen', price: 295000, stock: 40, sold: 128, desc: 'Kemeja sejuk berbahan serat alami untuk aktivitas harian.' },
               { id: 'AF-03', name: 'Syal Sutra Alam Motif Geometris', category: 'Aksesori Tenun', price: 185000, stock: 30, sold: 76, desc: 'Syal lembut pewarna alam yang mudah dipadupadankan.' }
             ],
+            customers: [
+              { id: 'CUST-AF1', name: 'Nadia Kusuma', email: 'nadia.kusuma@email.id', phone: '081288994410', city: 'Yogyakarta', segment: 'Pelanggan Ritel' }
+            ],
             promotions: [
               { id: 'PR-AF1', code: 'ARUNA12', title: 'Potongan Koleksi Baru 12%', discountPct: 12, status: 'Aktif' }
             ],
             incomes: [
-              { id: 'INC-AF1', date: '2026-12-04', desc: 'Penjualan Butik & Marketplace', category: 'Penjualan Ritel', amount: 34500000 },
-              { id: 'INC-AF2', date: '2026-12-11', desc: 'Pesanan Seragam Eksekutif Klien', category: 'Penjualan B2B', amount: 28000000 }
+              { id: 'INC-AF1', date: '04/12/2026', desc: 'Penjualan Butik & Marketplace', category: 'Penjualan Ritel', amount: 34500000 },
+              { id: 'INC-AF2', date: '11/12/2026', desc: 'Pesanan Seragam Eksekutif Klien', category: 'Penjualan B2B', amount: 28000000 }
             ],
             expenses: [
-              { id: 'EXP-AF1', date: '2026-12-05', desc: 'Pengadaan Kain Tenun & Linen', category: 'Bahan Baku', amount: 21000000 },
-              { id: 'EXP-AF2', date: '2026-12-10', desc: 'Upah Penjahit & Studio Produksi', category: 'SDM & Operasional', amount: 14500000 }
+              { id: 'EXP-AF1', date: '05/12/2026', desc: 'Pengadaan Kain Tenun & Linen', category: 'Bahan Baku', amount: 21000000 },
+              { id: 'EXP-AF2', date: '10/12/2026', desc: 'Upah Penjahit & Studio Produksi', category: 'SDM & Operasional', amount: 14500000 }
             ],
             purchases: [
-              { id: 'PO-AF1', date: '2026-12-05', supplier: 'Sentra Tenun Troso Jepara', item: 'Kain Tenun Motif Kontemporer 120m', total: 21000000, status: 'Diterima' }
+              { id: 'PO-AF1', date: '05/12/2026', supplier: 'Sentra Tenun Troso Jepara', item: 'Kain Tenun Motif Kontemporer 120m', total: 21000000, status: 'Diterima' }
             ],
             debtsReceivables: [
-              { id: 'DR-AF1', party: 'Galeri Mode Jakarta', type: 'Piutang Usaha', dueDate: '2026-12-30', amount: 12000000, status: 'Belum Lunas' }
+              { id: 'DR-AF1', party: 'Galeri Mode Jakarta', type: 'Piutang Usaha', dueDate: '30/12/2026', amount: 12000000, status: 'Belum Lunas' }
             ],
             assets: [
               { id: 'AST-AF1', name: 'Mesin Jahit Industri & Obras (8 Unit)', category: 'Peralatan Produksi', value: 64000000, condition: 'Baik' },
@@ -2364,7 +2663,15 @@
             },
             users: [
               { name: 'Clarissa Putri', role: 'Direktur Kreatif & Pemilik', email: 'pemilik@arunafashion.id', status: 'Aktif' }
-            ]
+            ],
+            settings: {
+              taxEnabled: false,
+              publicVisible: true,
+              notifOrder: true,
+              notifLowStock: true,
+              notifFinance: true,
+              twoFactorSim: false
+            }
           },
 
           'freshmart': {
@@ -2395,22 +2702,25 @@
               { id: 'FM-02', name: 'Beras Merah Organik Malang 5 Kg', category: 'Bahan Pokok Alami', price: 98000, stock: 45, sold: 180, desc: 'Beras merah pulen bebas pestisida langsung dari penggilingan.' },
               { id: 'FM-03', name: 'Madu Hutan Murni 500ml', category: 'Bahan Pokok Alami', price: 130000, stock: 38, sold: 112, desc: 'Madu mentah murni tanpa pemanasan berlebih.' }
             ],
+            customers: [
+              { id: 'CUST-FM1', name: 'Katering Sehat Surabaya', email: 'order@kateringsehat.id', phone: '08113009911', city: 'Surabaya', segment: 'Mitra B2B' }
+            ],
             promotions: [
               { id: 'PR-FM1', code: 'SEGAR10', title: 'Hemat Belanja Mingguan 10%', discountPct: 10, status: 'Aktif' }
             ],
             incomes: [
-              { id: 'INC-FM1', date: '2026-12-06', desc: 'Penjualan Toko Ritel Minggu Pertama', category: 'Penjualan Ritel', amount: 29500000 },
-              { id: 'INC-FM2', date: '2026-12-12', desc: 'Langganan Paket Pangan Keluarga', category: 'Langganan', amount: 22800000 }
+              { id: 'INC-FM1', date: '06/12/2026', desc: 'Penjualan Toko Ritel Minggu Pertama', category: 'Penjualan Ritel', amount: 29500000 },
+              { id: 'INC-FM2', date: '12/12/2026', desc: 'Langganan Paket Pangan Keluarga', category: 'Langganan', amount: 22800000 }
             ],
             expenses: [
-              { id: 'EXP-FM1', date: '2026-12-05', desc: 'Pasokan Hasil Panen Kebun Mitra', category: 'Bahan Baku', amount: 26400000 },
-              { id: 'EXP-FM2', date: '2026-12-09', desc: 'Operasional Toko & Pendingin', category: 'Utilitas', amount: 9200000 }
+              { id: 'EXP-FM1', date: '05/12/2026', desc: 'Pasokan Hasil Panen Kebun Mitra', category: 'Bahan Baku', amount: 26400000 },
+              { id: 'EXP-FM2', date: '09/12/2026', desc: 'Operasional Toko & Pendingin', category: 'Utilitas', amount: 9200000 }
             ],
             purchases: [
-              { id: 'PO-FM1', date: '2026-12-05', supplier: 'Kelompok Tani Organik Batu', item: 'Sayur & Buah Segar Mingguan', total: 26400000, status: 'Diterima' }
+              { id: 'PO-FM1', date: '05/12/2026', supplier: 'Kelompok Tani Organik Batu', item: 'Sayur & Buah Segar Mingguan', total: 26400000, status: 'Diterima' }
             ],
             debtsReceivables: [
-              { id: 'DR-FM1', party: 'Katering Sehat Surabaya', type: 'Piutang Usaha', dueDate: '2026-12-24', amount: 7400000, status: 'Belum Lunas' }
+              { id: 'DR-FM1', party: 'Katering Sehat Surabaya', type: 'Piutang Usaha', dueDate: '24/12/2026', amount: 7400000, status: 'Belum Lunas' }
             ],
             assets: [
               { id: 'AST-FM1', name: 'Unit Cold Storage & Chiller Display', category: 'Peralatan Ritel', value: 92000000, condition: 'Baik' },
@@ -2437,7 +2747,15 @@
             },
             users: [
               { name: 'Bambang Santoso', role: 'Pemilik & Manajer Operasional', email: 'pemilik@freshmart.id', status: 'Aktif' }
-            ]
+            ],
+            settings: {
+              taxEnabled: false,
+              publicVisible: true,
+              notifOrder: true,
+              notifLowStock: true,
+              notifFinance: true,
+              twoFactorSim: false
+            }
           },
 
           'nusa-craft': {
@@ -2468,22 +2786,25 @@
               { id: 'NC-02', name: 'Set Cangkir Keramik Glasir (4 Pcs)', category: 'Keramik & Peralatan Makan', price: 260000, stock: 32, sold: 118, desc: 'Cangkir keramik bakar suhu tinggi dengan tekstur elegan.' },
               { id: 'NC-03', name: 'Nampan Saji Kayu Jati Solid', category: 'Dekorasi Kayu', price: 215000, stock: 25, sold: 89, desc: 'Nampan kayu jati finishing food-grade alami.' }
             ],
+            customers: [
+              { id: 'CUST-NC1', name: 'Resor Taman Ubud', email: 'procurement@tamanubud.id', phone: '081936112233', city: 'Gianyar', segment: 'Mitra B2B' }
+            ],
             promotions: [
               { id: 'PR-NC1', code: 'KRIYA10', title: 'Apresiasi Kriya Lokal 10%', discountPct: 10, status: 'Aktif' }
             ],
             incomes: [
-              { id: 'INC-NC1', date: '2026-12-03', desc: 'Pengadaan Interior Vila & Resor', category: 'Proyek B2B', amount: 26000000 },
-              { id: 'INC-NC2', date: '2026-12-11', desc: 'Penjualan Galeri & Marketplace', category: 'Penjualan Ritel', amount: 14800000 }
+              { id: 'INC-NC1', date: '03/12/2026', desc: 'Pengadaan Interior Vila & Resor', category: 'Proyek B2B', amount: 26000000 },
+              { id: 'INC-NC2', date: '11/12/2026', desc: 'Penjualan Galeri & Marketplace', category: 'Penjualan Ritel', amount: 14800000 }
             ],
             expenses: [
-              { id: 'EXP-NC1', date: '2026-12-04', desc: 'Bahan Baku Rotan, Tanah Liat & Kayu', category: 'Bahan Baku', amount: 13500000 },
-              { id: 'EXP-NC2', date: '2026-12-09', desc: 'Jasa Pengrajin Mitra & Pengemasan Kayu', category: 'SDM & Operasional', amount: 10800000 }
+              { id: 'EXP-NC1', date: '04/12/2026', desc: 'Bahan Baku Rotan, Tanah Liat & Kayu', category: 'Bahan Baku', amount: 13500000 },
+              { id: 'EXP-NC2', date: '09/12/2026', desc: 'Jasa Pengrajin Mitra & Pengemasan Kayu', category: 'SDM & Operasional', amount: 10800000 }
             ],
             purchases: [
-              { id: 'PO-NC1', date: '2026-12-04', supplier: 'Paguyuban Pengrajin Rotan Cirebon', item: 'Rotan Pilihan Grade A', total: 13500000, status: 'Diterima' }
+              { id: 'PO-NC1', date: '04/12/2026', supplier: 'Paguyuban Pengrajin Rotan Cirebon', item: 'Rotan Pilihan Grade A', total: 13500000, status: 'Diterima' }
             ],
             debtsReceivables: [
-              { id: 'DR-NC1', party: 'Resor Taman Ubud', type: 'Piutang Usaha', dueDate: '2026-12-29', amount: 9500000, status: 'Belum Lunas' }
+              { id: 'DR-NC1', party: 'Resor Taman Ubud', type: 'Piutang Usaha', dueDate: '29/12/2026', amount: 9500000, status: 'Belum Lunas' }
             ],
             assets: [
               { id: 'AST-NC1', name: 'Tungku Pembakaran Keramik (Kiln)', category: 'Peralatan Produksi', value: 58000000, condition: 'Baik' },
@@ -2510,13 +2831,21 @@
             },
             users: [
               { name: 'I Made Wirawan', role: 'Pendiri & Kepala Studio', email: 'studio@nusacraft.id', status: 'Aktif' }
-            ]
+            ],
+            settings: {
+              taxEnabled: false,
+              publicVisible: true,
+              notifOrder: true,
+              notifLowStock: true,
+              notifFinance: true,
+              twoFactorSim: false
+            }
           }
         },
         orders: [
           {
             id: 'ORD-2601',
-            date: '2026-12-10',
+            date: '10/12/2026',
             businessId: 'kopi-senja',
             businessName: 'Kopi Senja',
             customerName: 'Nadia Kusuma',
@@ -2532,7 +2861,7 @@
           },
           {
             id: 'ORD-2602',
-            date: '2026-12-13',
+            date: '13/12/2026',
             businessId: 'aruna-fashion',
             businessName: 'Aruna Fashion',
             customerName: 'Nadia Kusuma',
@@ -2550,19 +2879,20 @@
         reviews: [
           {
             id: 'REV-1',
-            date: '2026-12-11',
+            date: '11/12/2026',
             businessId: 'kopi-senja',
             productName: 'Arabika Gayo Wine 500g',
             customerName: 'Nadia Kusuma',
             rating: 5,
-            comment: 'Aroma kopinya sangat bersih dan segar, kemasan rapi dan pengiriman cepat.'
+            comment: 'Aroma kopinya sangat bersih dan segar, kemasan rapi dan pengiriman cepat.',
+            reply: 'Terima kasih Kak Nadia atas apresiasinya. Selamat menikmati seduhan kopi Nusantara!'
           }
         ],
         favorites: ['KS-01', 'AF-01', 'NC-01'],
         investorHoldings: [
           {
             id: 'INV-H1',
-            date: '2026-10-15',
+            date: '15/10/2026',
             investorName: 'Hendra Wijaya',
             businessId: 'kopi-senja',
             businessName: 'Kopi Senja',
@@ -2574,7 +2904,7 @@
           },
           {
             id: 'INV-H2',
-            date: '2026-11-04',
+            date: '04/11/2026',
             investorName: 'Hendra Wijaya',
             businessId: 'aruna-fashion',
             businessName: 'Aruna Fashion',
@@ -2622,2000 +2952,233 @@
       showToast('Seluruh data demonstrasi berhasil dipulihkan ke kondisi awal.');
     }
 
-    // ==================== NAVIGATION & AUTH ====================
-    function switchAppView(viewId) {
-      document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active'));
-      document.getElementById(viewId).classList.add('active');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      if (viewId === 'view-landing') {
-        renderLandingSections();
-      } else if (viewId === 'view-owner') {
-        populateOwnerSwitcher();
-        renderOwnerSection('ringkasan', 'overview');
-      } else if (viewId === 'view-customer') {
-        document.getElementById('cust-sidebar-name').textContent = appState.currentSession.customerName;
-        renderCustomerTab('jelajahi', document.querySelector('#sidebar-customer .menu-main-btn'));
-      } else if (viewId === 'view-investor') {
-        document.getElementById('inv-sidebar-name').textContent = appState.currentSession.investorName;
-        document.getElementById('inv-balance-pill').textContent = formatRp(appState.currentSession.investorBalance);
-        renderInvestorTab('ringkasan', document.querySelector('#sidebar-investor .menu-main-btn'));
+    // ==================== SHEETJS EXCEL ENGINE (9 TEMPLATES + VALIDATION + PREVIEW + IMPORT/EXPORT) ====================
+    const EXCEL_SCHEMAS = {
+      'produk': {
+        label: 'Produk dan Layanan',
+        fileName: 'Template_Produk_dan_Layanan',
+        exportName: 'Data_Produk_dan_Layanan',
+        headers: ['Kode Produk', 'Nama Produk', 'Kategori', 'Harga (Rp)', 'Stok', 'Terjual', 'Deskripsi'],
+        required: ['Nama Produk', 'Harga (Rp)', 'Stok'],
+        rupiahCols: ['Harga (Rp)'],
+        dateCols: [],
+        hint: 'Kolom wajib: Nama Produk, Harga (Rp), dan Stok. Harga diisi angka Rupiah (contoh: 125000). Jika Kode Produk kosong, kode dibuat otomatis.',
+        sampleRows: [
+          ['KS-10', 'Arabika Toraja Sapan 250g', 'Biji Kopi Sangrai', 115000, 40, 12, 'Biji kopi Toraja dengan karakter rempah dan cokelat hitam'],
+          ['KS-11', 'Drip Bag Coffee Box (10 Sachet)', 'Paket Kemitraan', 95000, 60, 25, 'Kopi seduh praktis untuk kantor dan perjalanan']
+        ],
+        modeAddDesc: 'Menambahkan produk baru ke katalog (kode duplikat otomatis diberi ID baru).',
+        modeUpdateDesc: 'Memperbarui harga, stok, kategori & deskripsi jika Kode/Nama Produk sudah ada; menambahkan jika belum ada.'
+      },
+      'stok': {
+        label: 'Persediaan dan Stok',
+        fileName: 'Template_Persediaan_dan_Stok',
+        exportName: 'Data_Persediaan_dan_Stok',
+        headers: ['Kode Produk', 'Nama Produk', 'Jumlah Stok', 'Keterangan'],
+        required: ['Nama Produk', 'Jumlah Stok'],
+        rupiahCols: [],
+        dateCols: [],
+        hint: 'Kolom wajib: Nama Produk (atau Kode Produk yang sesuai katalog) dan Jumlah Stok (angka >= 0).',
+        sampleRows: [
+          ['KS-01', 'Arabika Gayo Wine 500g', 25, 'Penambahan stok hasil sangrai mingguan'],
+          ['KS-02', 'Cold Brew Aren 1 Liter', 30, 'Produksi botol batch baru']
+        ],
+        modeAddDesc: 'Menambahkan Jumlah Stok ke stok yang sudah ada saat ini (Restok).',
+        modeUpdateDesc: 'Memperbarui (menimpa) stok produk menjadi angka Jumlah Stok dari file Excel.'
+      },
+      'transaksi': {
+        label: 'Transaksi Penjualan',
+        fileName: 'Template_Transaksi_Penjualan',
+        exportName: 'Data_Transaksi_Penjualan',
+        headers: ['No. Transaksi', 'Tanggal (DD/MM/YYYY)', 'Nama Pelanggan', 'Nama Produk', 'Jumlah', 'Harga Satuan (Rp)', 'Diskon (Rp)', 'Metode Pembayaran', 'Status'],
+        required: ['Tanggal (DD/MM/YYYY)', 'Nama Pelanggan', 'Nama Produk', 'Jumlah', 'Harga Satuan (Rp)'],
+        rupiahCols: ['Harga Satuan (Rp)', 'Diskon (Rp)'],
+        dateCols: ['Tanggal (DD/MM/YYYY)'],
+        hint: 'Format tanggal wajib DD/MM/YYYY (contoh: 14/12/2026). Transaksi berstatus "Selesai" otomatis memperbarui stok, pemasukan keuangan, dan grafik analisis.',
+        sampleRows: [
+          ['ORD-3001', '14/12/2026', 'Rina Maharani', 'Arabika Gayo Wine 500g', 2, 135000, 0, 'Transfer Bank (Virtual Account)', 'Selesai'],
+          ['ORD-3002', '14/12/2026', 'Kafe Ruang Teduh', 'House Blend Espresso 1 Kg', 4, 210000, 40000, 'QRIS Pembayaran Instan', 'Selesai']
+        ],
+        modeAddDesc: 'Menambahkan transaksi penjualan baru dan menyinkronkan ke keuangan & stok.',
+        modeUpdateDesc: 'Memperbarui status transaksi jika No. Transaksi sudah tercatat; menambahkan jika baru.'
+      },
+      'pembelian': {
+        label: 'Pembelian',
+        fileName: 'Template_Pembelian',
+        exportName: 'Data_Pembelian',
+        headers: ['No. PO', 'Tanggal (DD/MM/YYYY)', 'Nama Pemasok', 'Item Pembelian', 'Total (Rp)', 'Status'],
+        required: ['Tanggal (DD/MM/YYYY)', 'Nama Pemasok', 'Item Pembelian', 'Total (Rp)'],
+        rupiahCols: ['Total (Rp)'],
+        dateCols: ['Tanggal (DD/MM/YYYY)'],
+        hint: 'Format tanggal wajib DD/MM/YYYY. Pembelian berstatus "Diterima" otomatis tercatat sebagai pengeluaran operasional pada modul Keuangan.',
+        sampleRows: [
+          ['PO-401', '12/12/2026', 'Koperasi Kopi Kintamani', 'Green Bean Arabika Bali 100 Kg', 9800000, 'Diterima'],
+          ['PO-402', '14/12/2026', 'PT Kemasan Nusantara', 'Botol Kaca 1L (500 Pcs)', 2750000, 'Diproses']
+        ],
+        modeAddDesc: 'Menambahkan catatan pembelian baru dan menyinkronkan ke pengeluaran.',
+        modeUpdateDesc: 'Memperbarui pembelian berdasarkan No. PO yang sama; menambahkan jika baru.'
+      },
+      'pelanggan': {
+        label: 'Data Pelanggan',
+        fileName: 'Template_Data_Pelanggan',
+        exportName: 'Data_Pelanggan',
+        headers: ['ID Pelanggan', 'Nama Pelanggan', 'Email', 'No. Telepon', 'Kota', 'Segmen'],
+        required: ['Nama Pelanggan'],
+        rupiahCols: [],
+        dateCols: [],
+        hint: 'Kolom wajib: Nama Pelanggan. Disarankan melengkapi Email, No. Telepon, Kota, dan Segmen (Pelanggan Ritel / Mitra B2B).',
+        sampleRows: [
+          ['CUST-101', 'Rina Maharani', 'rina.maharani@email.id', '081234567890', 'Yogyakarta', 'Pelanggan Ritel'],
+          ['CUST-102', 'Hotel Malioboro Heritage', 'purchasing@malioboroheritage.id', '0274551234', 'Yogyakarta', 'Mitra B2B']
+        ],
+        modeAddDesc: 'Menambahkan daftar pelanggan baru ke database pelanggan bisnis.',
+        modeUpdateDesc: 'Memperbarui kontak & segmen pelanggan jika ID atau Nama Pelanggan sudah ada.'
+      },
+      'pemasukan': {
+        label: 'Pemasukan',
+        fileName: 'Template_Pemasukan',
+        exportName: 'Data_Pemasukan',
+        headers: ['ID Pemasukan', 'Tanggal (DD/MM/YYYY)', 'Keterangan', 'Kategori', 'Nominal (Rp)'],
+        required: ['Tanggal (DD/MM/YYYY)', 'Keterangan', 'Nominal (Rp)'],
+        rupiahCols: ['Nominal (Rp)'],
+        dateCols: ['Tanggal (DD/MM/YYYY)'],
+        hint: 'Format tanggal wajib DD/MM/YYYY dan Nominal (Rp) wajib angka > 0. Otomatis memperbarui Ringkasan Keuangan, Laba Rugi, Arus Kas, dan Grafik.',
+        sampleRows: [
+          ['INC-501', '12/12/2026', 'Penjualan Paket Hampers Akhir Tahun', 'Penjualan Produk', 12500000],
+          ['INC-502', '14/12/2026', 'Kontrak Pasokan Kopi Bulanan', 'Penjualan B2B', 16000000]
+        ],
+        modeAddDesc: 'Menambahkan catatan pemasukan baru ke buku kas bisnis.',
+        modeUpdateDesc: 'Memperbarui catatan pemasukan jika ID Pemasukan cocok; menambahkan jika baru.'
+      },
+      'pengeluaran': {
+        label: 'Pengeluaran',
+        fileName: 'Template_Pengeluaran',
+        exportName: 'Data_Pengeluaran',
+        headers: ['ID Pengeluaran', 'Tanggal (DD/MM/YYYY)', 'Keterangan', 'Kategori', 'Nominal (Rp)'],
+        required: ['Tanggal (DD/MM/YYYY)', 'Keterangan', 'Nominal (Rp)'],
+        rupiahCols: ['Nominal (Rp)'],
+        dateCols: ['Tanggal (DD/MM/YYYY)'],
+        hint: 'Format tanggal wajib DD/MM/YYYY dan Nominal (Rp) wajib angka > 0. Otomatis memperbarui Ringkasan Keuangan, Laba Rugi, dan Grafik.',
+        sampleRows: [
+          ['EXP-601', '12/12/2026', 'Kampanye Pemasaran Digital Desember', 'Pemasaran', 3500000],
+          ['EXP-602', '14/12/2026', 'Servis & Kalibrasi Mesin Roaster', 'Operasional', 2250000]
+        ],
+        modeAddDesc: 'Menambahkan catatan pengeluaran baru ke buku kas bisnis.',
+        modeUpdateDesc: 'Memperbarui catatan pengeluaran jika ID Pengeluaran cocok; menambahkan jika baru.'
+      },
+      'utang-piutang': {
+        label: 'Utang dan Piutang',
+        fileName: 'Template_Utang_dan_Piutang',
+        exportName: 'Data_Utang_dan_Piutang',
+        headers: ['ID', 'Pihak Terkait', 'Jenis (Utang Usaha / Piutang Usaha)', 'Jatuh Tempo (DD/MM/YYYY)', 'Nominal (Rp)', 'Status'],
+        required: ['Pihak Terkait', 'Jenis (Utang Usaha / Piutang Usaha)', 'Jatuh Tempo (DD/MM/YYYY)', 'Nominal (Rp)'],
+        rupiahCols: ['Nominal (Rp)'],
+        dateCols: ['Jatuh Tempo (DD/MM/YYYY)'],
+        hint: 'Jenis harus berisi "Utang Usaha" atau "Piutang Usaha". Jatuh Tempo berformat DD/MM/YYYY. Otomatis memperbarui Neraca Keuangan.',
+        sampleRows: [
+          ['DR-10', 'Kafe Ruang Teduh', 'Piutang Usaha', '28/12/2026', 6400000, 'Belum Lunas'],
+          ['DR-11', 'PT Kemasan Nusantara', 'Utang Usaha', '15/01/2027', 2750000, 'Terjadwal']
+        ],
+        modeAddDesc: 'Menambahkan catatan utang atau piutang baru.',
+        modeUpdateDesc: 'Memperbarui nominal atau status jika ID atau Pihak & Jenis sama.'
+      },
+      'aset': {
+        label: 'Aset Bisnis',
+        fileName: 'Template_Aset_Bisnis',
+        exportName: 'Data_Aset_Bisnis',
+        headers: ['Kode Aset', 'Nama Aset', 'Kategori Aset', 'Nilai Aset (Rp)', 'Kondisi'],
+        required: ['Nama Aset', 'Nilai Aset (Rp)'],
+        rupiahCols: ['Nilai Aset (Rp)'],
+        dateCols: [],
+        hint: 'Kolom wajib: Nama Aset dan Nilai Aset (Rp) > 0. Otomatis memperbarui Total Aset pada Ringkasan Keuangan dan Neraca.',
+        sampleRows: [
+          ['AST-10', 'Mesin Grinder Mahlkonig EK43', 'Peralatan Produksi', 38500000, 'Baik'],
+          ['AST-11', 'Perangkat Kasir & Timbangan Digital', 'Peralatan Kedai', 11500000, 'Baik']
+        ],
+        modeAddDesc: 'Menambahkan aset baru ke daftar inventaris aset bisnis.',
+        modeUpdateDesc: 'Memperbarui nilai dan kondisi aset jika Kode Aset atau Nama Aset sudah terdaftar.'
       }
-    }
-
-    function scrollToSection(id) {
-      switchAppView('view-landing');
-      document.getElementById('public-nav-menu').classList.remove('open');
-      document.getElementById('public-nav-cta').classList.remove('open');
-      setTimeout(() => {
-        const el = document.getElementById(id);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 40);
-    }
-
-    function toggleMobileMenu() {
-      document.getElementById('public-nav-menu').classList.toggle('open');
-      document.getElementById('public-nav-cta').classList.toggle('open');
-    }
-
-    function openAuthPage(mode) {
-      toggleAuthBox(mode);
-      switchAppView('view-auth');
-    }
-
-    function toggleAuthBox(mode) {
-      document.getElementById('auth-login-box').style.display = mode === 'login' ? 'block' : 'none';
-      document.getElementById('auth-register-box').style.display = mode === 'register' ? 'block' : 'none';
-    }
-
-    function togglePasswordVisibility(inputId, btn) {
-      const inp = document.getElementById(inputId);
-      const icon = btn.querySelector('i');
-      if (inp.type === 'password') {
-        inp.type = 'text';
-        icon.className = 'fa-regular fa-eye-slash';
-      } else {
-        inp.type = 'password';
-        icon.className = 'fa-regular fa-eye';
-      }
-    }
-
-    let selectedRegRole = 'owner';
-    function selectRegisterRole(role) {
-      selectedRegRole = role;
-      document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
-      document.getElementById('reg-role-' + role).classList.add('selected');
-      document.getElementById('reg-biz-group').style.display = role === 'owner' ? 'block' : 'none';
-      document.getElementById('reg-sector-group').style.display = role === 'owner' ? 'block' : 'none';
-    }
-
-    function handleLoginSubmit(e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.toLowerCase();
-      if (email.includes('aruna')) {
-        demoDirectLogin('owner', 'aruna-fashion');
-      } else if (email.includes('fresh')) {
-        demoDirectLogin('owner', 'freshmart');
-      } else if (email.includes('nusa')) {
-        demoDirectLogin('owner', 'nusa-craft');
-      } else if (email.includes('invest') || email.includes('hendra')) {
-        demoDirectLogin('investor');
-      } else if (email.includes('nadia') || email.includes('pelanggan')) {
-        demoDirectLogin('customer');
-      } else {
-        demoDirectLogin('owner', appState.currentSession.businessId || 'kopi-senja');
-      }
-    }
-
-    function handleRegisterSubmit(e) {
-      e.preventDefault();
-      const fullName = document.getElementById('reg-fullname').value.trim();
-      const email = document.getElementById('reg-email').value.trim();
-
-      if (selectedRegRole === 'owner') {
-        const bizName = document.getElementById('reg-bizname').value.trim() || ('Usaha ' + fullName);
-        const sector = document.getElementById('reg-bizsector').value;
-        const newId = 'biz-' + Date.now();
-        const initials = bizName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
-
-        appState.businesses[newId] = {
-          id: newId,
-          name: bizName,
-          initials: initials || 'BZ',
-          category: sector,
-          location: 'Indonesia',
-          coverGradient: 'linear-gradient(135deg, #101C2C 0%, #233B53 60%, #D6A6AD 100%)',
-          tagline: 'Solusi Terpercaya di Bidang ' + sector,
-          legalName: 'PT ' + bizName,
-          nib: '091200' + Math.floor(1000000 + Math.random() * 9000000),
-          founded: '2026',
-          description: bizName + ' merupakan unit usaha baru yang dikelola secara terintegrasi melalui platform BizSpace.',
-          address: 'Jl. Jenderal Sudirman No. 10, Jakarta',
-          hours: 'Senin – Sabtu, 09.00 – 18.00 WIB',
-          phone: '+62 812 0000 1122',
-          email: email,
-          social: '@' + bizName.toLowerCase().replace(/\s+/g, ''),
-          gallery: ['Kantor & Ruang Operasional', 'Display Produk Utama'],
-          categories: ['Produk Utama', 'Layanan Khusus'],
-          products: [
-            { id: 'PRD-' + Math.floor(100 + Math.random() * 900), name: 'Paket Layanan Perdana ' + bizName, category: 'Produk Utama', price: 150000, stock: 25, sold: 0, desc: 'Produk unggulan perdana dari ' + bizName }
-          ],
-          promotions: [
-            { id: 'PR-NEW', code: 'PERDANA10', title: 'Promo Peluncuran 10%', discountPct: 10, status: 'Aktif' }
-          ],
-          incomes: [],
-          expenses: [],
-          purchases: [],
-          debtsReceivables: [],
-          assets: [
-            { id: 'AST-NEW', name: 'Modal Awal & Peralatan Kantor', category: 'Aset Tetap', value: 25000000, condition: 'Baik' }
-          ],
-          monthlySeries: {
-            labels: ['Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
-            revenue: [0, 0, 0, 0, 0, 0],
-            expense: [0, 0, 0, 0, 0, 0]
-          },
-          investment: {
-            title: 'Pendanaan Pengembangan Awal ' + bizName,
-            capitalNeeded: 150000000,
-            capitalRaised: 0,
-            minTicket: 5000000,
-            estRoi: 15.0,
-            tenor: '18 Bulan',
-            useOfFunds: [
-              { item: 'Pengadaan Peralatan & Produksi', pct: 60, amount: 90000000 },
-              { item: 'Pemasaran & Modal Kerja', pct: 40, amount: 60000000 }
-            ],
-            projectionNote: 'Rencana ekspansi bertahap sesuai pencapaian target penjualan kuartal pertama.'
-          },
-          users: [
-            { name: fullName, role: 'Pemilik Bisnis', email: email, status: 'Aktif' }
-          ]
-        };
-
-        appState.currentSession.role = 'owner';
-        appState.currentSession.businessId = newId;
-        saveState();
-        showToast('Akun Pemilik Bisnis "' + bizName + '" berhasil dibuat!');
-        switchAppView('view-owner');
-      } else if (selectedRegRole === 'customer') {
-        appState.currentSession.role = 'customer';
-        appState.currentSession.customerName = fullName;
-        appState.currentSession.customerEmail = email;
-        saveState();
-        showToast('Selamat datang, ' + fullName + '!');
-        switchAppView('view-customer');
-      } else {
-        appState.currentSession.role = 'investor';
-        appState.currentSession.investorName = fullName;
-        appState.currentSession.investorEmail = email;
-        saveState();
-        showToast('Akun Investor untuk ' + fullName + ' berhasil dibuat!');
-        switchAppView('view-investor');
-      }
-    }
-
-    function demoDirectLogin(role, bizId) {
-      appState.currentSession.role = role;
-      if (bizId) appState.currentSession.businessId = bizId;
-      saveState();
-      const labelMap = {
-        owner: 'Masuk ke Dashboard Pemilik Bisnis (' + appState.businesses[appState.currentSession.businessId].name + ')',
-        customer: 'Masuk ke Dashboard Pelanggan',
-        investor: 'Masuk ke Dashboard Investor'
-      };
-      showToast(labelMap[role]);
-      switchAppView('view-' + role);
-    }
-
-    function logoutUser() {
-      showToast('Anda telah keluar dari sesi simulasi.');
-      switchAppView('view-landing');
-    }
-
-    // ==================== HELPER: GET ALL PRODUCTS ACROSS BUSINESSES ====================
-    function getAllProducts() {
-      const list = [];
-      Object.values(appState.businesses).forEach(biz => {
-        biz.products.forEach(p => {
-          list.push({
-            ...p,
-            businessId: biz.id,
-            businessName: biz.name,
-            businessCategory: biz.category,
-            businessLocation: biz.location
-          });
-        });
-      });
-      return list;
-    }
-
-    // ==================== 3. RENDER LANDING PAGE SECTIONS ====================
-    function renderLandingSections() {
-      const bizArray = Object.values(appState.businesses);
-
-      // Jelajahi Bisnis
-      document.getElementById('landing-businesses-grid').innerHTML = bizArray.map(b => `
-        <div class="card">
-          <div class="biz-cover" style="background:${b.coverGradient};">
-            <div class="biz-cover-pattern"></div>
-            <div class="biz-logo-badge">${b.initials}</div>
-            <span class="badge badge-gold" style="position:relative; z-index:2;">${b.category}</span>
-          </div>
-          <div class="card-body">
-            <h3 class="card-title">${b.name}</h3>
-            <div class="card-sub"><i class="fa-solid fa-location-dot"></i> ${b.location} • ${b.hours.split(',')[0]}</div>
-            <p class="card-desc">${b.description}</p>
-            <button class="btn btn-outline btn-sm" style="width:100%;" onclick="openBusinessDetailModal('${b.id}')">
-              Lihat Profil Usaha
-            </button>
-          </div>
-        </div>
-      `).join('');
-
-      // Marketplace
-      const allProds = getAllProducts().slice(0, 8);
-      document.getElementById('landing-marketplace-grid').innerHTML = allProds.map(p => `
-        <div class="card">
-          <div class="card-body">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:10px;">
-              <span class="badge badge-navy">${p.businessName}</span>
-              <span class="badge badge-blush">${p.category}</span>
-            </div>
-            <h3 class="card-title">${p.name}</h3>
-            <div class="card-sub">Stok: <strong class="tabular">${p.stock}</strong> unit</div>
-            <p class="card-desc">${p.desc}</p>
-            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--border);">
-              <strong class="tabular" style="font-size:1.02rem; color:var(--navy);">${formatRp(p.price)}</strong>
-              <button class="btn btn-accent btn-sm" onclick="demoDirectLogin('customer')">Pesan</button>
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-      // Peluang Investasi
-      document.getElementById('landing-investments-grid').innerHTML = bizArray.map(b => {
-        const inv = b.investment;
-        const pct = Math.min(100, Math.round((inv.capitalRaised / inv.capitalNeeded) * 100));
-        return `
-          <div class="card">
-            <div class="card-body">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">
-                <div>
-                  <span class="demo-tag" style="margin-bottom:6px;">Data Demonstrasi</span>
-                  <h3 class="card-title">${b.name} — ${inv.title}</h3>
-                  <div class="card-sub" style="margin-bottom:0;">${b.category} • ${b.location}</div>
-                </div>
-                <span class="badge badge-gold">Est. ROI ${inv.estRoi}% / thn</span>
-              </div>
-              <p class="card-desc" style="margin:10px 0;">${inv.projectionNote}</p>
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:600;">
-                  <span>Terkumpul: <strong class="tabular">${formatRp(inv.capitalRaised)}</strong> (${pct}%)</span>
-                  <span class="tabular">Kebutuhan Modal: ${formatRp(inv.capitalNeeded)}</span>
-                </div>
-                <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
-              </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
-                <span style="font-size:0.8rem; color:var(--text-muted);">Tenor: <strong>${inv.tenor}</strong> • Min: <strong class="tabular">${formatRp(inv.minTicket)}</strong></span>
-                <button class="btn btn-navy btn-sm" onclick="demoDirectLogin('investor')">Tinjau Peluang</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function openBusinessDetailModal(bizId) {
-      const b = appState.businesses[bizId];
-      if (!b) return;
-      document.getElementById('modal-biz-detail-title').textContent = b.name + ' — Profil Usaha';
-      document.getElementById('modal-biz-detail-body').innerHTML = `
-        <div style="padding:18px; border-radius:12px; color:#fff; background:${b.coverGradient}; margin-bottom:16px;">
-          <span class="badge badge-gold" style="margin-bottom:6px;">${b.category}</span>
-          <h3 style="font-size:1.3rem;">${b.name}</h3>
-          <div style="font-size:0.84rem; opacity:0.88;">${b.tagline}</div>
-        </div>
-        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:14px;">${b.description}</p>
-        <div style="display:grid; gap:8px; font-size:0.86rem; padding:14px; background:var(--ivory-card); border-radius:10px; margin-bottom:16px;">
-          <div><strong>Badan Usaha:</strong> ${b.legalName} (NIB: ${b.nib})</div>
-          <div><strong>Lokasi:</strong> ${b.address}</div>
-          <div><strong>Jam Operasional:</strong> ${b.hours}</div>
-          <div><strong>Kontak:</strong> ${b.phone} • ${b.email} (${b.social})</div>
-        </div>
-        <div style="display:flex; gap:10px;">
-          <button class="btn btn-accent" style="flex:1;" onclick="closeModal('modal-business-detail'); demoDirectLogin('customer');">Lihat Katalog Produk</button>
-          <button class="btn btn-navy" style="flex:1;" onclick="closeModal('modal-business-detail'); demoDirectLogin('investor');">Lihat Peluang Investasi</button>
-        </div>
-      `;
-      openModal('modal-business-detail');
-    }
-
-    // ==================== 5. DASHBOARD PEMILIK BISNIS ====================
-    function getActiveBusiness() {
-      return appState.businesses[appState.currentSession.businessId] || appState.businesses['kopi-senja'];
-    }
-
-    function populateOwnerSwitcher() {
-      const sel = document.getElementById('owner-biz-switcher');
-      sel.innerHTML = Object.values(appState.businesses).map(b =>
-        `<option value="${b.id}" ${b.id === appState.currentSession.businessId ? 'selected' : ''}>Bisnis: ${b.name}</option>`
-      ).join('');
-      document.getElementById('owner-active-biz-label').textContent = getActiveBusiness().name;
-    }
-
-    function switchActiveBusiness(bizId) {
-      appState.currentSession.businessId = bizId;
-      saveState();
-      document.getElementById('owner-active-biz-label').textContent = getActiveBusiness().name;
-      renderOwnerSection('ringkasan', 'overview');
-      showToast('Beralih ke akun bisnis: ' + getActiveBusiness().name);
-    }
-
-    function toggleSidebar(role) {
-      const sb = document.getElementById('sidebar-' + role);
-      sb.classList.toggle('open');
-      const closeBtn = document.getElementById('close-sb-' + role);
-      if (closeBtn) closeBtn.style.display = sb.classList.contains('open') ? 'block' : 'none';
-    }
-
-    // Sidebar Accordion: Only 7 Main Menus visible; Submenu opens when Main Menu is clicked
-    function handleOwnerMainMenu(menuKey, btnEl) {
-      const targetSub = document.getElementById('sub-' + menuKey);
-      const isAlreadyOpen = targetSub.classList.contains('open');
-
-      document.querySelectorAll('#owner-sidebar-nav .submenu-list').forEach(el => el.classList.remove('open'));
-      document.querySelectorAll('#owner-sidebar-nav .menu-main-btn').forEach(el => el.classList.remove('active'));
-
-      btnEl.classList.add('active');
-      if (!isAlreadyOpen) {
-        targetSub.classList.add('open');
-      } else {
-        targetSub.classList.add('open');
-      }
-
-      // Automatically activate first submenu item
-      const firstSubBtn = targetSub.querySelector('.submenu-btn');
-      if (firstSubBtn) {
-        firstSubBtn.click();
-      }
-    }
-
-    function renderOwnerSection(mainKey, subKey, subBtnEl) {
-      if (subBtnEl) {
-        document.querySelectorAll('#owner-sidebar-nav .submenu-btn').forEach(b => b.classList.remove('active'));
-        subBtnEl.classList.add('active');
-      }
-      document.getElementById('sidebar-owner').classList.remove('open');
-
-      const biz = getActiveBusiness();
-      const bizOrders = appState.orders.filter(o => o.businessId === biz.id);
-      const bizReviews = appState.reviews.filter(r => r.businessId === biz.id);
-
-      // Compute dynamic financials
-      const totalIncome = biz.incomes.reduce((s, x) => s + x.amount, 0);
-      const totalExpense = biz.expenses.reduce((s, x) => s + x.amount, 0);
-      const netProfit = totalIncome - totalExpense;
-      const totalSalesCount = biz.products.reduce((s, p) => s + p.sold, 0);
-
-      const container = document.getElementById('owner-dynamic-content');
-      const titleEl = document.getElementById('owner-topbar-title');
-
-      // ---------------- A. RINGKASAN ----------------
-      if (mainKey === 'ringkasan') {
-        titleEl.textContent = subKey === 'overview' ? 'Ringkasan — Ikhtisar & Grafik' : 'Ringkasan — Aktivitas & Produk Terlaris';
-
-        if (subKey === 'overview') {
-          container.innerHTML = `
-            <div class="kpi-row">
-              <div class="kpi-box">
-                <div class="kpi-label"><span>Total Pendapatan</span><i class="fa-solid fa-arrow-trend-up" style="color:var(--success);"></i></div>
-                <div class="kpi-value tabular">${formatRp(totalIncome)}</div>
-                <div class="kpi-note">Tersinkronisasi dengan pemasukan & penjualan</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-label"><span>Total Pengeluaran</span><i class="fa-solid fa-receipt" style="color:var(--danger);"></i></div>
-                <div class="kpi-value tabular">${formatRp(totalExpense)}</div>
-                <div class="kpi-note">Bahan baku, SDM & biaya operasional</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-label"><span>Laba Bersih</span><i class="fa-solid fa-gem" style="color:var(--champagne-gold);"></i></div>
-                <div class="kpi-value tabular" style="color:${netProfit >= 0 ? 'var(--success)' : 'var(--danger)'};">${formatRp(netProfit)}</div>
-                <div class="kpi-note">Selisih pendapatan dan pengeluaran berjalan</div>
-              </div>
-              <div class="kpi-box">
-                <div class="kpi-label"><span>Jumlah Penjualan</span><i class="fa-solid fa-bag-shopping" style="color:var(--navy);"></i></div>
-                <div class="kpi-value tabular">${totalSalesCount} Unit</div>
-                <div class="kpi-note">${bizOrders.length} pesanan tercatat di sistem</div>
-              </div>
-            </div>
-
-            <div class="chart-grid">
-              <div class="panel" style="margin-bottom:0;">
-                <div class="panel-head">
-                  <h3>Grafik Pendapatan (Juta Rp)</h3>
-                  <span class="badge badge-gold">6 Bulan Terakhir</span>
-                </div>
-                <div class="chart-container"><canvas id="chart-owner-income"></canvas></div>
-              </div>
-              <div class="panel" style="margin-bottom:0;">
-                <div class="panel-head">
-                  <h3>Grafik Pengeluaran (Juta Rp)</h3>
-                  <span class="badge badge-blush">6 Bulan Terakhir</span>
-                </div>
-                <div class="chart-container"><canvas id="chart-owner-expense"></canvas></div>
-              </div>
-            </div>
-
-            <div class="grid-2" style="margin-top:22px;">
-              <div class="panel">
-                <div class="panel-head"><h3>Aktivitas Terbaru</h3></div>
-                <div class="table-responsive">
-                  <table>
-                    <thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Nominal</th></tr></thead>
-                    <tbody>
-                      ${biz.incomes.slice(-3).reverse().map(i => `
-                        <tr>
-                          <td>${i.date}</td>
-                          <td><span class="badge badge-success">+</span> ${i.desc}</td>
-                          <td class="tabular"><strong>${formatRp(i.amount)}</strong></td>
-                        </tr>
-                      `).join('')}
-                      ${biz.expenses.slice(-2).reverse().map(e => `
-                        <tr>
-                          <td>${e.date}</td>
-                          <td><span class="badge badge-danger">-</span> ${e.desc}</td>
-                          <td class="tabular">${formatRp(e.amount)}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div class="panel">
-                <div class="panel-head"><h3>Produk Terlaris</h3></div>
-                <div class="table-responsive">
-                  <table>
-                    <thead><tr><th>Produk</th><th>Terjual</th><th>Stok</th><th>Harga</th></tr></thead>
-                    <tbody>
-                      ${[...biz.products].sort((a, b) => b.sold - a.sold).map(p => `
-                        <tr>
-                          <td><strong>${p.name}</strong></td>
-                          <td class="tabular"><span class="badge badge-navy">${p.sold} unit</span></td>
-                          <td class="tabular">${p.stock}</td>
-                          <td class="tabular">${formatRp(p.price)}</td>
-                        </tr>
-                      `).join('')}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          `;
-
-          // Update December bar dynamically from current totalIncome / totalExpense
-          const revArr = [...biz.monthlySeries.revenue];
-          const expArr = [...biz.monthlySeries.expense];
-          revArr[revArr.length - 1] = Number((totalIncome / 1000000).toFixed(2));
-          expArr[expArr.length - 1] = Number((totalExpense / 1000000).toFixed(2));
-
-          renderChart('chart-owner-income', {
-            type: 'bar',
-            data: {
-              labels: biz.monthlySeries.labels,
-              datasets: [{
-                label: 'Pendapatan (Juta Rp)',
-                data: revArr,
-                backgroundColor: '#233B53',
-                borderRadius: 6
-              }]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
-          });
-
-          renderChart('chart-owner-expense', {
-            type: 'line',
-            data: {
-              labels: biz.monthlySeries.labels,
-              datasets: [{
-                label: 'Pengeluaran (Juta Rp)',
-                data: expArr,
-                borderColor: '#C5A46D',
-                backgroundColor: 'rgba(197, 164, 109, 0.18)',
-                fill: true,
-                tension: 0.35
-              }]
-            },
-            options: { responsive: true, maintainAspectRatio: false }
-          });
-        } else {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Peringkat Produk Terlaris (${biz.name})</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Peringkat</th><th>Nama Produk</th><th>Kategori</th><th>Harga Satuan</th><th>Total Terjual</th><th>Sisa Stok</th></tr></thead>
-                  <tbody>
-                    ${[...biz.products].sort((a, b) => b.sold - a.sold).map((p, idx) => `
-                      <tr>
-                        <td><span class="badge badge-gold">#${idx + 1}</span></td>
-                        <td><strong>${p.name}</strong></td>
-                        <td>${p.category}</td>
-                        <td class="tabular">${formatRp(p.price)}</td>
-                        <td class="tabular"><strong>${p.sold} unit</strong></td>
-                        <td class="tabular">${p.stock} unit</td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        }
-      }
-
-      // ---------------- B. PROFIL BISNIS ----------------
-      else if (mainKey === 'profil') {
-        const subTitles = {
-          identitas: 'Identitas Bisnis',
-          informasi: 'Informasi Perusahaan',
-          deskripsi: 'Deskripsi Usaha',
-          media: 'Logo dan Foto Sampul',
-          alamat: 'Alamat dan Lokasi',
-          jam: 'Jam Operasional',
-          kontak: 'Kontak dan Media Sosial',
-          galeri: 'Galeri Bisnis'
-        };
-        titleEl.textContent = 'Profil Bisnis — ' + subTitles[subKey];
-
-        if (subKey === 'galeri') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head">
-                <h3>Galeri Bisnis (${biz.name})</h3>
-                <button class="btn btn-accent btn-sm" onclick="addBusinessGalleryItem()">+ Tambah Item Galeri</button>
-              </div>
-              <div class="grid-4">
-                ${biz.gallery.map((item, idx) => `
-                  <div class="card">
-                    <div style="height:120px; background:${biz.coverGradient}; display:flex; align-items:center; justify-content:center; color:var(--champagne-gold); font-size:2rem;">
-                      <i class="fa-solid fa-image"></i>
-                    </div>
-                    <div class="card-body">
-                      <strong>${item}</strong>
-                      <span style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">Dokumentasi #${idx + 1}</span>
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          `;
-        } else {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head">
-                <h3>${subTitles[subKey]}</h3>
-                <span class="badge badge-success">Terhubung ke Halaman Jelajahi Bisnis</span>
-              </div>
-              <form onsubmit="saveBusinessProfileForm(event)">
-                <div class="grid-2">
-                  <div class="form-group">
-                    <label>Nama Bisnis</label>
-                    <input type="text" id="bp-name" class="form-control" value="${biz.name}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Tagline Bisnis</label>
-                    <input type="text" id="bp-tagline" class="form-control" value="${biz.tagline}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Nama Badan Usaha</label>
-                    <input type="text" id="bp-legal" class="form-control" value="${biz.legalName}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Nomor Induk Berusaha (NIB)</label>
-                    <input type="text" id="bp-nib" class="form-control" value="${biz.nib}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Kategori Usaha</label>
-                    <input type="text" id="bp-cat" class="form-control" value="${biz.category}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Inisial Logo (2 Huruf)</label>
-                    <input type="text" id="bp-initials" class="form-control" maxlength="2" value="${biz.initials}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Kota / Lokasi Utama</label>
-                    <input type="text" id="bp-location" class="form-control" value="${biz.location}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Jam Operasional</label>
-                    <input type="text" id="bp-hours" class="form-control" value="${biz.hours}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Nomor Telepon / WhatsApp</label>
-                    <input type="text" id="bp-phone" class="form-control" value="${biz.phone}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Email & Media Sosial</label>
-                    <input type="text" id="bp-social" class="form-control" value="${biz.social}" required />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label>Alamat Lengkap</label>
-                  <input type="text" id="bp-address" class="form-control" value="${biz.address}" required />
-                </div>
-                <div class="form-group">
-                  <label>Deskripsi Usaha</label>
-                  <textarea id="bp-desc" class="form-control" rows="3" required>${biz.description}</textarea>
-                </div>
-                <button type="submit" class="btn btn-accent">
-                  <i class="fa-solid fa-floppy-disk"></i> Simpan & Perbarui Profil Publik
-                </button>
-              </form>
-            </div>
-          `;
-        }
-      }
-
-      // ---------------- C. PEMASARAN DAN PENJUALAN ----------------
-      else if (mainKey === 'pemasaran') {
-        const subTitles = {
-          produk: 'Produk dan Layanan',
-          kategori: 'Kategori Produk',
-          stok: 'Persediaan dan Stok',
-          pesanan: 'Pesanan Masuk',
-          transaksi: 'Transaksi Penjualan',
-          pelanggan: 'Data Pelanggan',
-          promosi: 'Promosi dan Diskon',
-          ulasan: 'Ulasan Pelanggan'
-        };
-        titleEl.textContent = 'Pemasaran dan Penjualan — ' + subTitles[subKey];
-
-        if (subKey === 'produk') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head">
-                <h3>Daftar Produk & Layanan (${biz.name})</h3>
-                <button class="btn btn-accent btn-sm" onclick="openOwnerProductModal()">+ Tambah Produk</button>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Kode</th><th>Nama Produk</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Terjual</th><th>Aksi</th></tr></thead>
-                  <tbody>
-                    ${biz.products.map(p => `
-                      <tr>
-                        <td class="tabular"><strong>${p.id}</strong></td>
-                        <td><strong>${p.name}</strong><div style="font-size:0.78rem; color:var(--text-muted);">${p.desc}</div></td>
-                        <td><span class="badge badge-navy">${p.category}</span></td>
-                        <td class="tabular">${formatRp(p.price)}</td>
-                        <td class="tabular">${p.stock}</td>
-                        <td class="tabular">${p.sold}</td>
-                        <td>
-                          <div style="display:flex; gap:6px;">
-                            <button class="btn btn-outline btn-xs" onclick="openOwnerProductModal('${p.id}')"><i class="fa-solid fa-pen"></i> Edit</button>
-                            <button class="btn btn-danger-soft btn-xs" onclick="deleteOwnerProduct('${p.id}')"><i class="fa-solid fa-trash"></i></button>
-                          </div>
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'kategori') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Kategori Produk</h3></div>
-              <form onsubmit="addOwnerCategory(event)" style="display:flex; gap:10px; margin-bottom:18px; max-width:440px;">
-                <input type="text" id="new-cat-name" class="form-control" placeholder="Nama kategori baru..." required />
-                <button type="submit" class="btn btn-accent btn-sm">Tambah</button>
-              </form>
-              <div style="display:flex; flex-wrap:wrap; gap:10px;">
-                ${biz.categories.map(c => `<span class="badge badge-navy" style="padding:8px 14px; font-size:0.85rem;">${c}</span>`).join('')}
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'stok') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Persediaan dan Stok Barang</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Produk</th><th>Stok Saat Ini</th><th>Status</th><th>Tambah Stok Cepat</th></tr></thead>
-                  <tbody>
-                    ${biz.products.map(p => `
-                      <tr>
-                        <td><strong>${p.name}</strong></td>
-                        <td class="tabular"><strong>${p.stock} unit</strong></td>
-                        <td><span class="badge ${p.stock > 10 ? 'badge-success' : 'badge-danger'}">${p.stock > 10 ? 'Tersedia' : 'Stok Menipis'}</span></td>
-                        <td>
-                          <button class="btn btn-outline btn-xs" onclick="restockProduct('${p.id}', 10)">+10 Unit</button>
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'pesanan') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head">
-                <h3>Pesanan Masuk dari Pelanggan</h3>
-                <span class="badge badge-gold">Konfirmasi Pesanan Memperbarui Stok & Keuangan</span>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>No. Pesanan</th><th>Tanggal</th><th>Pelanggan</th><th>Produk</th><th>Qty</th><th>Total</th><th>Status</th><th>Tindakan</th></tr></thead>
-                  <tbody>
-                    ${bizOrders.length === 0 ? '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Belum ada pesanan masuk untuk usaha ini.</td></tr>' : bizOrders.map(o => `
-                      <tr>
-                        <td class="tabular"><strong>${o.id}</strong></td>
-                        <td>${o.date}</td>
-                        <td>${o.customerName}</td>
-                        <td>${o.productName}</td>
-                        <td class="tabular">${o.qty}</td>
-                        <td class="tabular"><strong>${formatRp(o.total)}</strong></td>
-                        <td><span class="badge ${o.status === 'Selesai' ? 'badge-success' : 'badge-blush'}">${o.status}</span></td>
-                        <td>
-                          ${o.status !== 'Selesai'
-                            ? `<button class="btn btn-accent btn-xs" onclick="confirmOwnerOrder('${o.id}')"><i class="fa-solid fa-check"></i> Konfirmasi Selesai</button>`
-                            : '<span style="font-size:0.8rem; color:var(--success);">Terkonfirmasi</span>'}
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'transaksi') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Riwayat Transaksi Penjualan</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>No. Pesanan</th><th>Tanggal</th><th>Pelanggan</th><th>Produk</th><th>Metode Bayar</th><th>Total</th></tr></thead>
-                  <tbody>
-                    ${bizOrders.map(o => `
-                      <tr>
-                        <td class="tabular"><strong>${o.id}</strong></td>
-                        <td>${o.date}</td>
-                        <td>${o.customerName}</td>
-                        <td>${o.productName} (${o.qty}x)</td>
-                        <td>${o.payment}</td>
-                        <td class="tabular"><strong>${formatRp(o.total)}</strong></td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'pelanggan') {
-          const uniqueCusts = [...new Set(bizOrders.map(o => o.customerName))];
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Data Pelanggan</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Nama Pelanggan</th><th>Total Pesanan</th><th>Total Belanja</th></tr></thead>
-                  <tbody>
-                    ${uniqueCusts.length === 0 ? '<tr><td colspan="3">Belum ada transaksi pelanggan.</td></tr>' : uniqueCusts.map(name => {
-                      const custOrds = bizOrders.filter(o => o.customerName === name);
-                      const sum = custOrds.reduce((s, o) => s + o.total, 0);
-                      return `<tr><td><strong>${name}</strong></td><td class="tabular">${custOrds.length} pesanan</td><td class="tabular">${formatRp(sum)}</td></tr>`;
-                    }).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'promosi') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Promosi dan Kode Diskon</h3></div>
-              <form onsubmit="addOwnerPromo(event)" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
-                <input type="text" id="promo-code-inp" class="form-control" style="max-width:180px;" placeholder="Kode (cth: HEMAT20)" required />
-                <input type="text" id="promo-title-inp" class="form-control" style="max-width:260px;" placeholder="Nama Program Promo" required />
-                <input type="number" id="promo-pct-inp" class="form-control" style="max-width:130px;" placeholder="Diskon %" min="1" max="90" required />
-                <button type="submit" class="btn btn-accent btn-sm">+ Buat Promo</button>
-              </form>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Kode Promo</th><th>Nama Program</th><th>Potongan</th><th>Status</th></tr></thead>
-                  <tbody>
-                    ${biz.promotions.map(pr => `
-                      <tr>
-                        <td><span class="badge badge-gold">${pr.code}</span></td>
-                        <td>${pr.title}</td>
-                        <td class="tabular"><strong>${pr.discountPct}%</strong></td>
-                        <td><span class="badge badge-success">${pr.status}</span></td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'ulasan') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Ulasan Pelanggan</h3></div>
-              ${bizReviews.length === 0 ? '<p style="color:var(--text-muted);">Belum ada ulasan pelanggan untuk usaha ini.</p>' : bizReviews.map(r => `
-                <div style="padding:14px; border:1px solid var(--border); border-radius:10px; margin-bottom:12px; background:var(--ivory-card);">
-                  <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                    <strong>${r.customerName} — <span style="color:var(--deep-blue);">${r.productName}</span></strong>
-                    <span style="color:var(--champagne-gold); font-weight:700;">${'★'.repeat(r.rating)}</span>
-                  </div>
-                  <p style="font-size:0.88rem; color:var(--text-muted);">${r.comment}</p>
-                  <small style="color:var(--text-muted);">${r.date}</small>
-                </div>
-              `).join('')}
-            </div>
-          `;
-        }
-      }
-
-      // ---------------- D. KEUANGAN ----------------
-      else if (mainKey === 'keuangan') {
-        const subTitles = {
-          'ringkasan-keu': 'Ringkasan Keuangan',
-          'pemasukan': 'Catatan Pemasukan',
-          'pengeluaran': 'Catatan Pengeluaran',
-          'pembelian': 'Pembelian Bahan & Inventori',
-          'utang-piutang': 'Utang dan Piutang',
-          'aset': 'Aset Bisnis',
-          'laba-rugi': 'Laporan Laba Rugi',
-          'arus-kas': 'Laporan Arus Kas',
-          'neraca': 'Neraca Keuangan'
-        };
-        titleEl.textContent = 'Keuangan — ' + subTitles[subKey];
-
-        const totalAssets = biz.assets.reduce((s, a) => s + a.value, 0);
-        const totalReceivables = biz.debtsReceivables.filter(d => d.type === 'Piutang Usaha').reduce((s, d) => s + d.amount, 0);
-        const totalPayables = biz.debtsReceivables.filter(d => d.type === 'Utang Usaha').reduce((s, d) => s + d.amount, 0);
-
-        if (subKey === 'ringkasan-keu') {
-          container.innerHTML = `
-            <div class="kpi-row">
-              <div class="kpi-box"><div class="kpi-label">Total Pemasukan</div><div class="kpi-value tabular">${formatRp(totalIncome)}</div></div>
-              <div class="kpi-box"><div class="kpi-label">Total Pengeluaran</div><div class="kpi-value tabular">${formatRp(totalExpense)}</div></div>
-              <div class="kpi-box"><div class="kpi-label">Laba Bersih</div><div class="kpi-value tabular" style="color:var(--success);">${formatRp(netProfit)}</div></div>
-              <div class="kpi-box"><div class="kpi-label">Total Aset Tercatat</div><div class="kpi-value tabular">${formatRp(totalAssets)}</div></div>
-            </div>
-            <div class="panel">
-              <div class="panel-head"><h3>Ringkasan Arus Kas & Posisi Keuangan</h3></div>
-              <p style="font-size:0.9rem; color:var(--text-muted);">
-                Seluruh transaksi penjualan yang dikonfirmasi pada menu Pemasaran dan Penjualan secara otomatis tercatat ke dalam pos Pemasukan dan memengaruhi Laporan Laba Rugi serta Neraca.
-              </p>
-            </div>
-          `;
-        } else if (subKey === 'pemasukan') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Catatan Pemasukan (Rp)</h3></div>
-              <form onsubmit="addOwnerFinanceRecord(event, 'income')" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
-                <input type="text" id="fin-desc" class="form-control" style="max-width:260px;" placeholder="Keterangan pemasukan" required />
-                <input type="text" id="fin-cat" class="form-control" style="max-width:180px;" value="Penjualan Produk" required />
-                <input type="number" id="fin-amt" class="form-control" style="max-width:180px;" placeholder="Nominal (Rp)" min="1000" required />
-                <button type="submit" class="btn btn-accent btn-sm">+ Tambah Pemasukan</button>
-              </form>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>ID</th><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Jumlah</th></tr></thead>
-                  <tbody>
-                    ${biz.incomes.map(i => `<tr><td class="tabular">${i.id}</td><td>${i.date}</td><td>${i.desc}</td><td>${i.category}</td><td class="tabular" style="color:var(--success); font-weight:700;">+ ${formatRp(i.amount)}</td></tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'pengeluaran') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Catatan Pengeluaran (Rp)</h3></div>
-              <form onsubmit="addOwnerFinanceRecord(event, 'expense')" style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
-                <input type="text" id="fin-desc" class="form-control" style="max-width:260px;" placeholder="Keterangan pengeluaran" required />
-                <input type="text" id="fin-cat" class="form-control" style="max-width:180px;" value="Operasional" required />
-                <input type="number" id="fin-amt" class="form-control" style="max-width:180px;" placeholder="Nominal (Rp)" min="1000" required />
-                <button type="submit" class="btn btn-accent btn-sm">+ Tambah Pengeluaran</button>
-              </form>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>ID</th><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th>Jumlah</th></tr></thead>
-                  <tbody>
-                    ${biz.expenses.map(e => `<tr><td class="tabular">${e.id}</td><td>${e.date}</td><td>${e.desc}</td><td>${e.category}</td><td class="tabular" style="color:var(--danger); font-weight:700;">- ${formatRp(e.amount)}</td></tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'pembelian') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Catatan Pembelian Pemasok</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>No. PO</th><th>Tanggal</th><th>Pemasok</th><th>Item Pembelian</th><th>Total</th><th>Status</th></tr></thead>
-                  <tbody>
-                    ${biz.purchases.map(p => `<tr><td class="tabular">${p.id}</td><td>${p.date}</td><td>${p.supplier}</td><td>${p.item}</td><td class="tabular">${formatRp(p.total)}</td><td><span class="badge badge-success">${p.status}</span></td></tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'utang-piutang') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Utang dan Piutang Usaha</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Pihak Terkait</th><th>Jenis</th><th>Jatuh Tempo</th><th>Nominal</th><th>Status</th></tr></thead>
-                  <tbody>
-                    ${biz.debtsReceivables.map(d => `<tr><td><strong>${d.party}</strong></td><td><span class="badge ${d.type === 'Piutang Usaha' ? 'badge-success' : 'badge-danger'}">${d.type}</span></td><td>${d.dueDate}</td><td class="tabular">${formatRp(d.amount)}</td><td>${d.status}</td></tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'aset') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Daftar Aset Bisnis</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Nama Aset</th><th>Kategori</th><th>Nilai Tercatat</th><th>Kondisi</th></tr></thead>
-                  <tbody>
-                    ${biz.assets.map(a => `<tr><td><strong>${a.name}</strong></td><td>${a.category}</td><td class="tabular">${formatRp(a.value)}</td><td><span class="badge badge-navy">${a.condition}</span></td></tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else if (subKey === 'laba-rugi') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Laporan Laba Rugi (${biz.name})</h3><span class="badge badge-gold">Periode Berjalan</span></div>
-              <table>
-                <tbody>
-                  <tr><td><strong>Pendapatan Usaha</strong></td><td class="tabular" style="text-align:right;"><strong>${formatRp(totalIncome)}</strong></td></tr>
-                  <tr><td>Beban Operasional & Bahan Baku</td><td class="tabular" style="text-align:right; color:var(--danger);">(${formatRp(totalExpense)})</td></tr>
-                  <tr style="background:var(--ivory-card);"><td><strong>Laba Bersih Sebelum Pajak</strong></td><td class="tabular" style="text-align:right; color:var(--success); font-size:1.05rem;"><strong>${formatRp(netProfit)}</strong></td></tr>
-                </tbody>
-              </table>
-            </div>
-          `;
-        } else if (subKey === 'arus-kas') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Laporan Arus Kas (${biz.name})</h3></div>
-              <table>
-                <tbody>
-                  <tr><td>Arus Kas Masuk dari Aktivitas Operasional</td><td class="tabular" style="text-align:right; color:var(--success);">+ ${formatRp(totalIncome)}</td></tr>
-                  <tr><td>Arus Kas Keluar untuk Operasional & Pemasok</td><td class="tabular" style="text-align:right; color:var(--danger);">- ${formatRp(totalExpense)}</td></tr>
-                  <tr style="background:var(--ivory-card);"><td><strong>Kenaikan Kas Bersih Periode Ini</strong></td><td class="tabular" style="text-align:right;"><strong>${formatRp(netProfit)}</strong></td></tr>
-                </tbody>
-              </table>
-            </div>
-          `;
-        } else if (subKey === 'neraca') {
-          const totalAktiva = totalAssets + totalReceivables + Math.max(0, netProfit);
-          const modalBersih = totalAktiva - totalPayables;
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Neraca Keuangan (${biz.name})</h3></div>
-              <div class="grid-2">
-                <table>
-                  <thead><tr><th colspan="2">AKTIVA (ASET)</th></tr></thead>
-                  <tbody>
-                    <tr><td>Kas & Setara Kas Berjalan</td><td class="tabular" style="text-align:right;">${formatRp(Math.max(0, netProfit))}</td></tr>
-                    <tr><td>Piutang Usaha</td><td class="tabular" style="text-align:right;">${formatRp(totalReceivables)}</td></tr>
-                    <tr><td>Aset Tetap & Inventori</td><td class="tabular" style="text-align:right;">${formatRp(totalAssets)}</td></tr>
-                    <tr style="background:var(--ivory-card);"><td><strong>Total Aktiva</strong></td><td class="tabular" style="text-align:right;"><strong>${formatRp(totalAktiva)}</strong></td></tr>
-                  </tbody>
-                </table>
-                <table>
-                  <thead><tr><th colspan="2">KEWAJIBAN & EKUITAS</th></tr></thead>
-                  <tbody>
-                    <tr><td>Utang Usaha</td><td class="tabular" style="text-align:right;">${formatRp(totalPayables)}</td></tr>
-                    <tr><td>Ekuitas & Laba Ditahan</td><td class="tabular" style="text-align:right;">${formatRp(modalBersih)}</td></tr>
-                    <tr style="background:var(--ivory-card);"><td><strong>Total Kewajiban & Ekuitas</strong></td><td class="tabular" style="text-align:right;"><strong>${formatRp(totalAktiva)}</strong></td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        }
-      }
-
-      // ---------------- E. ANALISIS BISNIS ----------------
-      else if (mainKey === 'analisis') {
-        const subTitles = {
-          penjualan: 'Analisis Penjualan',
-          produk: 'Analisis Produk',
-          pelanggan: 'Analisis Pelanggan',
-          keuangan: 'Analisis Keuangan',
-          promosi: 'Analisis Promosi',
-          perkembangan: 'Perkembangan Bisnis'
-        };
-        titleEl.textContent = 'Analisis Bisnis — ' + subTitles[subKey];
-
-        container.innerHTML = `
-          <div class="chart-grid">
-            <div class="panel" style="margin-bottom:0;">
-              <div class="panel-head"><h3>${subTitles[subKey]} — Tren Kinerja</h3><span class="badge badge-navy">Real-Time</span></div>
-              <div class="chart-container"><canvas id="chart-analysis-main"></canvas></div>
-            </div>
-            <div class="panel" style="margin-bottom:0;">
-              <div class="panel-head"><h3>Distribusi Kontribusi Produk</h3><span class="badge badge-gold">Unit Terjual</span></div>
-              <div class="chart-container"><canvas id="chart-analysis-pie"></canvas></div>
-            </div>
-          </div>
-          <div class="panel" style="margin-top:22px;">
-            <div class="panel-head"><h3>Ringkasan Wawasan (${subTitles[subKey]})</h3></div>
-            <p style="font-size:0.9rem; color:var(--text-muted);">
-              Total pendapatan berjalan untuk <strong>${biz.name}</strong> tercatat sebesar <strong>${formatRp(totalIncome)}</strong> dengan laba bersih <strong>${formatRp(netProfit)}</strong> dan total penjualan <strong>${totalSalesCount} unit</strong>. Grafik di atas otomatis diperbarui setiap kali ada pesanan baru yang dikonfirmasi atau transaksi keuangan ditambahkan.
-            </p>
-          </div>
-        `;
-
-        const revArr = [...biz.monthlySeries.revenue];
-        const expArr = [...biz.monthlySeries.expense];
-        revArr[revArr.length - 1] = Number((totalIncome / 1000000).toFixed(2));
-        expArr[expArr.length - 1] = Number((totalExpense / 1000000).toFixed(2));
-
-        renderChart('chart-analysis-main', {
-          type: 'line',
-          data: {
-            labels: biz.monthlySeries.labels,
-            datasets: [
-              { label: 'Pendapatan (Juta Rp)', data: revArr, borderColor: '#101C2C', backgroundColor: 'rgba(16, 28, 44, 0.1)', fill: true, tension: 0.3 },
-              { label: 'Pengeluaran (Juta Rp)', data: expArr, borderColor: '#D6A6AD', backgroundColor: 'rgba(214, 166, 173, 0.2)', fill: true, tension: 0.3 }
-            ]
-          },
-          options: { responsive: true, maintainAspectRatio: false }
-        });
-
-        renderChart('chart-analysis-pie', {
-          type: 'doughnut',
-          data: {
-            labels: biz.products.map(p => p.name),
-            datasets: [{
-              data: biz.products.map(p => Math.max(1, p.sold)),
-              backgroundColor: ['#101C2C', '#233B53', '#C5A46D', '#D6A6AD']
-            }]
-          },
-          options: { responsive: true, maintainAspectRatio: false }
-        });
-      }
-
-      // ---------------- F. PENGELOLAAN INVESTASI ----------------
-      else if (mainKey === 'investasi') {
-        const subTitles = {
-          'profil-inv': 'Profil Peluang Investasi',
-          'kebutuhan-modal': 'Kebutuhan Modal',
-          'rencana-dana': 'Rencana Penggunaan Dana',
-          'proyeksi': 'Proyeksi Keuangan',
-          'calon-investor': 'Calon Investor',
-          'perkembangan-dana': 'Perkembangan Pendanaan'
-        };
-        titleEl.textContent = 'Pengelolaan Investasi — ' + subTitles[subKey];
-
-        const inv = biz.investment;
-        const pct = Math.min(100, Math.round((inv.capitalRaised / inv.capitalNeeded) * 100));
-        const bizHoldings = appState.investorHoldings.filter(h => h.businessId === biz.id);
-
-        if (subKey === 'calon-investor') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Daftar Investor & Komitmen Pendanaan</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Tanggal</th><th>Nama Investor</th><th>Nominal Komitmen</th><th>Tenor</th><th>Status</th></tr></thead>
-                  <tbody>
-                    ${bizHoldings.length === 0 ? '<tr><td colspan="5">Belum ada komitmen investor baru yang tercatat.</td></tr>' : bizHoldings.map(h => `
-                      <tr><td>${h.date}</td><td><strong>${h.investorName}</strong></td><td class="tabular">${formatRp(h.amount)}</td><td>${h.tenor}</td><td><span class="badge badge-success">${h.status}</span></td></tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head">
-                <h3>${subTitles[subKey]} — ${biz.name}</h3>
-                <span class="demo-tag">Data Demonstrasi</span>
-              </div>
-              <form onsubmit="saveOwnerInvestmentForm(event)">
-                <div class="grid-2">
-                  <div class="form-group">
-                    <label>Judul Penawaran Investasi</label>
-                    <input type="text" id="inv-f-title" class="form-control" value="${inv.title}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Kebutuhan Modal (Rp)</label>
-                    <input type="number" id="inv-f-needed" class="form-control" value="${inv.capitalNeeded}" min="10000000" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Estimasi Imbal Hasil / ROI (% per tahun)</label>
-                    <input type="number" step="0.1" id="inv-f-roi" class="form-control" value="${inv.estRoi}" required />
-                  </div>
-                  <div class="form-group">
-                    <label>Tenor Kerjasama</label>
-                    <input type="text" id="inv-f-tenor" class="form-control" value="${inv.tenor}" required />
-                  </div>
-                </div>
-                <div class="form-group">
-                  <label>Catatan Proyeksi Keuangan & Rencana Penggunaan Dana</label>
-                  <textarea id="inv-f-note" class="form-control" rows="2" required>${inv.projectionNote}</textarea>
-                </div>
-                <button type="submit" class="btn btn-accent">Simpan & Publikasikan ke Investor</button>
-              </form>
-            </div>
-
-            <div class="panel">
-              <div class="panel-head"><h3>Alokasi Rencana Penggunaan Dana & Progres (${pct}%)</h3></div>
-              <div style="margin-bottom:16px;">
-                <div style="display:flex; justify-content:space-between; font-size:0.86rem; font-weight:600;">
-                  <span>Dana Terkumpul: <strong class="tabular">${formatRp(inv.capitalRaised)}</strong></span>
-                  <span class="tabular">Target Modal: ${formatRp(inv.capitalNeeded)}</span>
-                </div>
-                <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Pos Penggunaan Dana</th><th>Porsi</th><th>Estimasi Nominal</th></tr></thead>
-                  <tbody>
-                    ${inv.useOfFunds.map(u => `<tr><td>${u.item}</td><td class="tabular">${u.pct}%</td><td class="tabular">${formatRp(u.amount)}</td></tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        }
-      }
-
-      // ---------------- G. PENGATURAN ----------------
-      else if (mainKey === 'pengaturan') {
-        const subTitles = {
-          akun: 'Pengaturan Akun',
-          bisnis: 'Pengaturan Bisnis',
-          pengguna: 'Pengelolaan Pengguna',
-          notifikasi: 'Preferensi Notifikasi',
-          keamanan: 'Keamanan Akun'
-        };
-        titleEl.textContent = 'Pengaturan — ' + subTitles[subKey];
-
-        if (subKey === 'pengguna') {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>Pengelolaan Pengguna Internal (${biz.name})</h3></div>
-              <div class="table-responsive">
-                <table>
-                  <thead><tr><th>Nama</th><th>Peran</th><th>Email</th><th>Status</th></tr></thead>
-                  <tbody>
-                    ${biz.users.map(u => `<tr><td><strong>${u.name}</strong></td><td>${u.role}</td><td>${u.email}</td><td><span class="badge badge-success">${u.status}</span></td></tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          `;
-        } else {
-          container.innerHTML = `
-            <div class="panel">
-              <div class="panel-head"><h3>${subTitles[subKey]}</h3></div>
-              <form onsubmit="event.preventDefault(); showToast('Pengaturan berhasil disimpan.');">
-                <div class="grid-2">
-                  <div class="form-group">
-                    <label>Nama Usaha Terdaftar</label>
-                    <input type="text" class="form-control" value="${biz.name}" />
-                  </div>
-                  <div class="form-group">
-                    <label>Email Administrasi</label>
-                    <input type="email" class="form-control" value="${biz.email}" />
-                  </div>
-                  <div class="form-group">
-                    <label>Notifikasi Pesanan Masuk</label>
-                    <select class="form-control"><option>Aktif (Dashboard & Email)</option><option>Hanya Dashboard</option></select>
-                  </div>
-                  <div class="form-group">
-                    <label>Status Visibilitas Profil</label>
-                    <select class="form-control"><option>Publik (Tampil di Jelajahi Bisnis)</option><option>Privat</option></select>
-                  </div>
-                </div>
-                <button type="submit" class="btn btn-accent">Simpan Pengaturan</button>
-              </form>
-            </div>
-          `;
-        }
-      }
-    }
-
-    // ==================== OWNER INTERACTIVE ACTIONS ====================
-    function saveBusinessProfileForm(e) {
-      e.preventDefault();
-      const biz = getActiveBusiness();
-      biz.name = document.getElementById('bp-name').value.trim();
-      biz.tagline = document.getElementById('bp-tagline').value.trim();
-      biz.legalName = document.getElementById('bp-legal').value.trim();
-      biz.nib = document.getElementById('bp-nib').value.trim();
-      biz.category = document.getElementById('bp-cat').value.trim();
-      biz.initials = document.getElementById('bp-initials').value.trim().toUpperCase();
-      biz.location = document.getElementById('bp-location').value.trim();
-      biz.hours = document.getElementById('bp-hours').value.trim();
-      biz.phone = document.getElementById('bp-phone').value.trim();
-      biz.social = document.getElementById('bp-social').value.trim();
-      biz.address = document.getElementById('bp-address').value.trim();
-      biz.description = document.getElementById('bp-desc').value.trim();
-
-      saveState();
-      populateOwnerSwitcher();
-      showToast('Profil bisnis diperbarui dan langsung sinkron ke halaman Jelajahi Bisnis!');
-    }
-
-    function addBusinessGalleryItem() {
-      const title = prompt('Masukkan judul dokumentasi galeri bisnis:');
-      if (title && title.trim()) {
-        getActiveBusiness().gallery.push(title.trim());
-        saveState();
-        renderOwnerSection('profil', 'galeri');
-        showToast('Item galeri baru ditambahkan.');
-      }
-    }
-
-    function openOwnerProductModal(prodId) {
-      const biz = getActiveBusiness();
-      const catSel = document.getElementById('prod-cat-input');
-      catSel.innerHTML = biz.categories.map(c => `<option value="${c}">${c}</option>`).join('');
-
-      if (prodId) {
-        const prod = biz.products.find(p => p.id === prodId);
-        document.getElementById('modal-prod-form-title').textContent = 'Edit Produk';
-        document.getElementById('edit-prod-id').value = prod.id;
-        document.getElementById('prod-name-input').value = prod.name;
-        document.getElementById('prod-cat-input').value = prod.category;
-        document.getElementById('prod-price-input').value = prod.price;
-        document.getElementById('prod-stock-input').value = prod.stock;
-        document.getElementById('prod-desc-input').value = prod.desc;
-      } else {
-        document.getElementById('modal-prod-form-title').textContent = 'Tambah Produk Baru';
-        document.getElementById('edit-prod-id').value = '';
-        document.getElementById('prod-name-input').value = '';
-        document.getElementById('prod-price-input').value = 100000;
-        document.getElementById('prod-stock-input').value = 20;
-        document.getElementById('prod-desc-input').value = '';
-      }
-      openModal('modal-owner-product');
-    }
-
-    function saveOwnerProduct(e) {
-      e.preventDefault();
-      const biz = getActiveBusiness();
-      const editId = document.getElementById('edit-prod-id').value;
-      const name = document.getElementById('prod-name-input').value.trim();
-      const category = document.getElementById('prod-cat-input').value;
-      const price = parseInt(document.getElementById('prod-price-input').value, 10);
-      const stock = parseInt(document.getElementById('prod-stock-input').value, 10);
-      const desc = document.getElementById('prod-desc-input').value.trim();
-
-      if (editId) {
-        const prod = biz.products.find(p => p.id === editId);
-        if (prod) {
-          prod.name = name;
-          prod.category = category;
-          prod.price = price;
-          prod.stock = stock;
-          prod.desc = desc;
-        }
-        showToast('Perubahan produk berhasil disimpan!');
-      } else {
-        biz.products.unshift({
-          id: biz.initials + '-' + Math.floor(10 + Math.random() * 89),
-          name,
-          category,
-          price,
-          stock,
-          sold: 0,
-          desc
-        });
-        showToast('Produk baru berhasil ditambahkan dan tampil di Katalog Pelanggan!');
-      }
-
-      saveState();
-      closeModal('modal-owner-product');
-      renderOwnerSection('pemasaran', 'produk');
-    }
-
-    function deleteOwnerProduct(prodId) {
-      const biz = getActiveBusiness();
-      biz.products = biz.products.filter(p => p.id !== prodId);
-      saveState();
-      renderOwnerSection('pemasaran', 'produk');
-      showToast('Produk telah dihapus dari katalog.');
-    }
-
-    function addOwnerCategory(e) {
-      e.preventDefault();
-      const val = document.getElementById('new-cat-name').value.trim();
-      if (!val) return;
-      getActiveBusiness().categories.push(val);
-      saveState();
-      renderOwnerSection('pemasaran', 'kategori');
-      showToast('Kategori "' + val + '" ditambahkan.');
-    }
-
-    function restockProduct(prodId, addQty) {
-      const prod = getActiveBusiness().products.find(p => p.id === prodId);
-      if (prod) {
-        prod.stock += addQty;
-        saveState();
-        renderOwnerSection('pemasaran', 'stok');
-        showToast('Stok "' + prod.name + '" ditambah ' + addQty + ' unit.');
-      }
-    }
-
-    function confirmOwnerOrder(orderId) {
-      const order = appState.orders.find(o => o.id === orderId);
-      if (!order || order.status === 'Selesai') return;
-      order.status = 'Selesai';
-
-      const biz = appState.businesses[order.businessId];
-      if (biz) {
-        const prod = biz.products.find(p => p.id === order.productId);
-        if (prod) {
-          prod.stock = Math.max(0, prod.stock - order.qty);
-          prod.sold += order.qty;
-        }
-        biz.incomes.push({
-          id: 'INC-' + Math.floor(200 + Math.random() * 799),
-          date: '2026-12-14',
-          desc: 'Penjualan Pesanan ' + order.id + ' (' + order.productName + ')',
-          category: 'Penjualan Produk',
-          amount: order.total
-        });
-      }
-
-      saveState();
-      renderOwnerSection('pemasaran', 'pesanan');
-      showToast('Pesanan ' + order.id + ' dikonfirmasi! Stok & pemasukan keuangan otomatis diperbarui.');
-    }
-
-    function addOwnerPromo(e) {
-      e.preventDefault();
-      const code = document.getElementById('promo-code-inp').value.trim().toUpperCase();
-      const title = document.getElementById('promo-title-inp').value.trim();
-      const discountPct = parseInt(document.getElementById('promo-pct-inp').value, 10);
-      getActiveBusiness().promotions.push({
-        id: 'PR-' + Date.now(),
-        code,
-        title,
-        discountPct,
-        status: 'Aktif'
-      });
-      saveState();
-      renderOwnerSection('pemasaran', 'promosi');
-      showToast('Kode promo ' + code + ' berhasil diaktifkan!');
-    }
-
-    function addOwnerFinanceRecord(e, type) {
-      e.preventDefault();
-      const biz = getActiveBusiness();
-      const desc = document.getElementById('fin-desc').value.trim();
-      const category = document.getElementById('fin-cat').value.trim();
-      const amount = parseInt(document.getElementById('fin-amt').value, 10);
-
-      if (type === 'income') {
-        biz.incomes.push({
-          id: 'INC-' + Math.floor(300 + Math.random() * 699),
-          date: '2026-12-14',
-          desc,
-          category,
-          amount
-        });
-        saveState();
-        renderOwnerSection('keuangan', 'pemasukan');
-        showToast('Pemasukan baru tercatat dan memperbarui grafik analisis.');
-      } else {
-        biz.expenses.push({
-          id: 'EXP-' + Math.floor(300 + Math.random() * 699),
-          date: '2026-12-14',
-          desc,
-          category,
-          amount
-        });
-        saveState();
-        renderOwnerSection('keuangan', 'pengeluaran');
-        showToast('Pengeluaran baru tercatat dan memperbarui grafik analisis.');
-      }
-    }
-
-    function saveOwnerInvestmentForm(e) {
-      e.preventDefault();
-      const biz = getActiveBusiness();
-      biz.investment.title = document.getElementById('inv-f-title').value.trim();
-      biz.investment.capitalNeeded = parseInt(document.getElementById('inv-f-needed').value, 10);
-      biz.investment.estRoi = parseFloat(document.getElementById('inv-f-roi').value);
-      biz.investment.tenor = document.getElementById('inv-f-tenor').value.trim();
-      biz.investment.projectionNote = document.getElementById('inv-f-note').value.trim();
-
-      saveState();
-      renderOwnerSection('investasi', 'profil-inv');
-      showToast('Profil peluang investasi berhasil diperbarui untuk calon investor!');
-    }
-
-    // ==================== 6. DASHBOARD PELANGGAN ====================
-    function renderCustomerTab(tabKey, btnEl) {
-      if (btnEl) {
-        document.querySelectorAll('#sidebar-customer .menu-main-btn').forEach(b => b.classList.remove('active'));
-        btnEl.classList.add('active');
-      }
-      document.getElementById('sidebar-customer').classList.remove('open');
-
-      const titles = {
-        jelajahi: 'Jelajahi Bisnis',
-        katalog: 'Katalog Produk',
-        pesanan: 'Pesanan Saya',
-        favorit: 'Produk Favorit',
-        profil: 'Profil Saya'
-      };
-      document.getElementById('cust-topbar-title').textContent = titles[tabKey];
-      const container = document.getElementById('customer-dynamic-content');
-
-      if (tabKey === 'jelajahi') {
-        const bizList = Object.values(appState.businesses);
-        container.innerHTML = `
-          <div class="panel" style="padding:16px 20px;">
-            <input type="text" id="cust-biz-search" class="form-control" placeholder="Cari nama bisnis, kategori, atau lokasi..." oninput="filterCustomerBusinesses()" />
-          </div>
-          <div id="cust-biz-cards" class="grid-4">
-            ${bizList.map(b => renderCustomerBusinessCard(b)).join('')}
-          </div>
-        `;
-      } else if (tabKey === 'katalog') {
-        const allProds = getAllProducts();
-        const bizOptions = Object.values(appState.businesses).map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-        container.innerHTML = `
-          <div class="panel" style="padding:16px 20px;">
-            <div style="display:flex; flex-wrap:wrap; gap:12px;">
-              <input type="text" id="cust-prod-search" class="form-control" style="max-width:340px;" placeholder="Cari nama produk atau kategori..." oninput="filterCustomerProducts()" />
-              <select id="cust-prod-biz-filter" class="form-control" style="max-width:240px;" onchange="filterCustomerProducts()">
-                <option value="all">Semua Perusahaan</option>
-                ${bizOptions}
-              </select>
-            </div>
-          </div>
-          <div id="cust-prod-cards" class="grid-4">
-            ${allProds.map(p => renderCustomerProductCard(p)).join('')}
-          </div>
-        `;
-      } else if (tabKey === 'pesanan') {
-        const myOrders = appState.orders.filter(o => o.customerName === appState.currentSession.customerName);
-        container.innerHTML = `
-          <div class="panel">
-            <div class="panel-head">
-              <h3>Riwayat Pesanan Saya</h3>
-              <button class="btn btn-accent btn-sm" onclick="renderCustomerTab('katalog', document.querySelectorAll('#sidebar-customer .menu-main-btn')[1])">+ Pesan Produk</button>
-            </div>
-            <div class="table-responsive">
-              <table>
-                <thead><tr><th>No. Pesanan</th><th>Tanggal</th><th>Perusahaan</th><th>Produk</th><th>Qty</th><th>Total</th><th>Status</th><th>Ulasan</th></tr></thead>
-                <tbody>
-                  ${myOrders.length === 0 ? '<tr><td colspan="8" style="text-align:center;">Belum ada pesanan.</td></tr>' : myOrders.map(o => `
-                    <tr>
-                      <td class="tabular"><strong>${o.id}</strong></td>
-                      <td>${o.date}</td>
-                      <td>${o.businessName}</td>
-                      <td>${o.productName}</td>
-                      <td class="tabular">${o.qty}</td>
-                      <td class="tabular"><strong>${formatRp(o.total)}</strong></td>
-                      <td><span class="badge ${o.status === 'Selesai' ? 'badge-success' : 'badge-blush'}">${o.status}</span></td>
-                      <td>
-                        ${o.status === 'Selesai' && !o.reviewed
-                          ? `<button class="btn btn-navy btn-xs" onclick="openCustomerReviewModal('${o.id}')">Beri Ulasan</button>`
-                          : (o.reviewed ? '<span class="badge badge-gold">Sudah Diulas</span>' : '<span style="font-size:0.78rem; color:var(--text-muted);">Menunggu Selesai</span>')}
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      } else if (tabKey === 'favorit') {
-        const favProds = getAllProducts().filter(p => appState.favorites.includes(p.id));
-        container.innerHTML = `
-          <div class="grid-4">
-            ${favProds.length === 0 ? '<div class="panel" style="grid-column:1/-1;">Belum ada produk favorit tersimpan.</div>' : favProds.map(p => renderCustomerProductCard(p)).join('')}
-          </div>
-        `;
-      } else if (tabKey === 'profil') {
-        const s = appState.currentSession;
-        container.innerHTML = `
-          <div class="panel">
-            <div class="panel-head"><h3>Profil Pelanggan</h3></div>
-            <form onsubmit="saveCustomerProfile(event)">
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Nama Lengkap</label>
-                  <input type="text" id="cp-name" class="form-control" value="${s.customerName}" required />
-                </div>
-                <div class="form-group">
-                  <label>Email</label>
-                  <input type="email" id="cp-email" class="form-control" value="${s.customerEmail}" required />
-                </div>
-                <div class="form-group">
-                  <label>Kota</label>
-                  <input type="text" id="cp-city" class="form-control" value="${s.customerCity}" required />
-                </div>
-                <div class="form-group">
-                  <label>Alamat Pengiriman</label>
-                  <input type="text" id="cp-address" class="form-control" value="${s.customerAddress}" required />
-                </div>
-              </div>
-              <button type="submit" class="btn btn-accent">Simpan Profil</button>
-            </form>
-          </div>
-        `;
-      }
-    }
-
-    function renderCustomerBusinessCard(b) {
+    };
+
+    let currentExcelState = {
+      entity: 'produk',
+      importMode: 'add',
+      fileName: '',
+      parsedRows: [], // { rowNum, raw, data, valid, errors: [] }
+      headerErrors: []
+    };
+
+    function renderExcelToolbar(entityKey) {
+      const schema = EXCEL_SCHEMAS[entityKey];
+      if (!schema) return '';
       return `
-        <div class="card">
-          <div class="biz-cover" style="background:${b.coverGradient};">
-            <div class="biz-cover-pattern"></div>
-            <div class="biz-logo-badge">${b.initials}</div>
-            <span class="badge badge-gold" style="position:relative; z-index:2;">${b.category}</span>
-          </div>
-          <div class="card-body">
-            <h3 class="card-title">${b.name}</h3>
-            <div class="card-sub"><i class="fa-solid fa-location-dot"></i> ${b.location}</div>
-            <p class="card-desc">${b.description}</p>
-            <button class="btn btn-navy btn-sm" style="width:100%;" onclick="customerViewBizCatalog('${b.id}')">
-              Lihat Katalog (${b.products.length} Produk)
-            </button>
-          </div>
+        <div class="excel-toolbar">
+          <span class="excel-toolbar-label">
+            <i class="fa-solid fa-file-excel" style="color:var(--success); font-size:1rem;"></i>
+            Integrasi Excel (${schema.label}):
+          </span>
+          <button type="button" class="btn btn-outline btn-xs" onclick="downloadExcelTemplateByKey('${entityKey}')">
+            <i class="fa-solid fa-download"></i> Unduh Template Excel
+          </button>
+          <button type="button" class="btn btn-excel btn-xs" onclick="openExcelWizard('${entityKey}')">
+            <i class="fa-solid fa-file-import"></i> Impor Excel (.xlsx/.xls)
+          </button>
+          <button type="button" class="btn btn-navy btn-xs" onclick="exportEntityToExcelByKey('${entityKey}')">
+            <i class="fa-solid fa-file-export"></i> Ekspor ke Excel
+          </button>
         </div>
       `;
     }
 
-    function renderCustomerProductCard(p) {
-      const isFav = appState.favorites.includes(p.id);
-      return `
-        <div class="card">
-          <div class="card-body">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge badge-navy">${p.businessName}</span>
-              <button onclick="toggleCustomerFavorite('${p.id}')" style="background:none; border:none; cursor:pointer; font-size:1.1rem; color:${isFav ? 'var(--danger)' : 'var(--text-muted)'};" title="Favorit">
-                <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
-              </button>
-            </div>
-            <h3 class="card-title">${p.name}</h3>
-            <div class="card-sub">${p.category} • Stok: <strong class="tabular">${p.stock}</strong></div>
-            <p class="card-desc">${p.desc}</p>
-            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--border);">
-              <strong class="tabular" style="color:var(--navy);">${formatRp(p.price)}</strong>
-              <button class="btn btn-accent btn-sm" ${p.stock === 0 ? 'disabled' : ''} onclick="openCustomerOrderModal('${p.id}')">
-                ${p.stock === 0 ? 'Habis' : 'Pesan'}
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function filterCustomerBusinesses() {
-      const q = (document.getElementById('cust-biz-search').value || '').toLowerCase();
-      const filtered = Object.values(appState.businesses).filter(b =>
-        b.name.toLowerCase().includes(q) || b.category.toLowerCase().includes(q) || b.location.toLowerCase().includes(q)
-      );
-      document.getElementById('cust-biz-cards').innerHTML = filtered.map(b => renderCustomerBusinessCard(b)).join('');
-    }
-
-    function customerViewBizCatalog(bizId) {
-      renderCustomerTab('katalog', document.querySelectorAll('#sidebar-customer .menu-main-btn')[1]);
-      document.getElementById('cust-prod-biz-filter').value = bizId;
-      filterCustomerProducts();
-    }
-
-    function filterCustomerProducts() {
-      const q = (document.getElementById('cust-prod-search').value || '').toLowerCase();
-      const bizFilter = document.getElementById('cust-prod-biz-filter').value;
-      const filtered = getAllProducts().filter(p => {
-        const matchText = p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
-        const matchBiz = bizFilter === 'all' || p.businessId === bizFilter;
-        return matchText && matchBiz;
-      });
-      document.getElementById('cust-prod-cards').innerHTML = filtered.map(p => renderCustomerProductCard(p)).join('');
-    }
-
-    function toggleCustomerFavorite(prodId) {
-      const idx = appState.favorites.indexOf(prodId);
-      if (idx > -1) {
-        appState.favorites.splice(idx, 1);
-        showToast('Dihapus dari daftar favorit.');
-      } else {
-        appState.favorites.push(prodId);
-        showToast('Ditambahkan ke favorit!');
-      }
-      saveState();
-      if (document.getElementById('cust-prod-cards')) filterCustomerProducts();
-      else renderCustomerTab('favorit');
-    }
-
-    let currentOrderTarget = null;
-    function openCustomerOrderModal(prodId) {
-      currentOrderTarget = getAllProducts().find(p => p.id === prodId);
-      if (!currentOrderTarget) return;
-      document.getElementById('order-prod-id').value = prodId;
-      document.getElementById('order-prod-qty').value = 1;
-      document.getElementById('order-prod-qty').max = currentOrderTarget.stock;
-      document.getElementById('order-promo-code').value = '';
-      document.getElementById('order-prod-summary').innerHTML = `
-        <span class="badge badge-navy" style="margin-bottom:6px;">${currentOrderTarget.businessName}</span>
-        <h4>${currentOrderTarget.name}</h4>
-        <div style="font-size:0.84rem; color:var(--text-muted);">Harga Satuan: <strong class="tabular">${formatRp(currentOrderTarget.price)}</strong> • Stok: ${currentOrderTarget.stock}</div>
-      `;
-      recalcOrderModal();
-      openModal('modal-customer-order');
-    }
-
-    function recalcOrderModal() {
-      if (!currentOrderTarget) return;
-      const qty = Math.max(1, parseInt(document.getElementById('order-prod-qty').value || 1, 10));
-      const code = (document.getElementById('order-promo-code').value || '').trim().toUpperCase();
-      const biz = appState.businesses[currentOrderTarget.businessId];
-      const promo = biz ? biz.promotions.find(pr => pr.code === code && pr.status === 'Aktif') : null;
-
-      const subtotal = currentOrderTarget.price * qty;
-      const discount = promo ? Math.round(subtotal * (promo.discountPct / 100)) : 0;
-      document.getElementById('order-total-text').textContent = formatRp(subtotal - discount) + (promo ? ` (Hemat ${promo.discountPct}%)` : '');
-    }
-
-    function submitCustomerOrder(e) {
-      e.preventDefault();
-      if (!currentOrderTarget) return;
-      const qty = Math.max(1, parseInt(document.getElementById('order-prod-qty').value, 10));
-      const code = (document.getElementById('order-promo-code').value || '').trim().toUpperCase();
-      const biz = appState.businesses[currentOrderTarget.businessId];
-      const promo = biz ? biz.promotions.find(pr => pr.code === code && pr.status === 'Aktif') : null;
-
-      const subtotal = currentOrderTarget.price * qty;
-      const discount = promo ? Math.round(subtotal * (promo.discountPct / 100)) : 0;
-      const total = subtotal - discount;
-
-      appState.orders.unshift({
-        id: 'ORD-' + Math.floor(2700 + Math.random() * 7000),
-        date: '2026-12-14',
-        businessId: currentOrderTarget.businessId,
-        businessName: currentOrderTarget.businessName,
-        customerName: appState.currentSession.customerName,
-        productId: currentOrderTarget.id,
-        productName: currentOrderTarget.name,
-        qty,
-        unitPrice: currentOrderTarget.price,
-        discount,
-        total,
-        payment: document.getElementById('order-pay-method').value,
-        status: 'Menunggu Konfirmasi',
-        reviewed: false
-      });
-
-      saveState();
-      closeModal('modal-customer-order');
-      renderCustomerTab('pesanan', document.querySelectorAll('#sidebar-customer .menu-main-btn')[2]);
-      showToast('Pesanan dibuat dan langsung masuk ke dashboard ' + currentOrderTarget.businessName + '!');
-    }
-
-    function openCustomerReviewModal(orderId) {
-      const order = appState.orders.find(o => o.id === orderId);
-      if (!order) return;
-      document.getElementById('review-order-id').value = orderId;
-      document.getElementById('review-target-info').innerHTML = `Mengulas <strong>${order.productName}</strong> dari <strong>${order.businessName}</strong>`;
-      document.getElementById('review-comment').value = '';
-      openModal('modal-customer-review');
-    }
-
-    function submitCustomerReview(e) {
-      e.preventDefault();
-      const orderId = document.getElementById('review-order-id').value;
-      const order = appState.orders.find(o => o.id === orderId);
-      if (!order) return;
-
-      order.reviewed = true;
-      appState.reviews.unshift({
-        id: 'REV-' + Date.now(),
-        date: '2026-12-14',
-        businessId: order.businessId,
-        productName: order.productName,
-        customerName: appState.currentSession.customerName,
-        rating: parseInt(document.getElementById('review-rating').value, 10),
-        comment: document.getElementById('review-comment').value.trim()
-      });
-
-      saveState();
-      closeModal('modal-customer-review');
-      renderCustomerTab('pesanan', document.querySelectorAll('#sidebar-customer .menu-main-btn')[2]);
-      showToast('Ulasan Anda terkirim ke dashboard ' + order.businessName + '!');
-    }
-
-    function saveCustomerProfile(e) {
-      e.preventDefault();
-      appState.currentSession.customerName = document.getElementById('cp-name').value.trim();
-      appState.currentSession.customerEmail = document.getElementById('cp-email').value.trim();
-      appState.currentSession.customerCity = document.getElementById('cp-city').value.trim();
-      appState.currentSession.customerAddress = document.getElementById('cp-address').value.trim();
-      saveState();
-      document.getElementById('cust-sidebar-name').textContent = appState.currentSession.customerName;
-      showToast('Profil pelanggan diperbarui.');
-    }
-
-    // ==================== 7. DASHBOARD INVESTOR ====================
-    function renderInvestorTab(tabKey, btnEl) {
-      if (btnEl) {
-        document.querySelectorAll('#sidebar-investor .menu-main-btn').forEach(b => b.classList.remove('active'));
-        btnEl.classList.add('active');
-      }
-      document.getElementById('sidebar-investor').classList.remove('open');
-
-      const titles = {
-        ringkasan: 'Ringkasan Portofolio Investor',
-        jelajahi: 'Jelajahi Investasi & Profil Usaha',
-        peluang: 'Peluang Investasi Terbuka',
-        portofolio: 'Portofolio Investasi Saya',
-        profil: 'Profil Investor'
-      };
-      document.getElementById('inv-topbar-title').textContent = titles[tabKey];
-      const container = document.getElementById('investor-dynamic-content');
-
-      const myHoldings = appState.investorHoldings.filter(h => h.investorName === appState.currentSession.investorName);
-      const totalInvested = myHoldings.reduce((s, h) => s + h.amount, 0);
-      const estAnnualYield = myHoldings.reduce((s, h) => s + (h.amount * (h.estRoi / 100)), 0);
-
-      if (tabKey === 'ringkasan') {
-        container.innerHTML = `
-          <div class="kpi-row">
-            <div class="kpi-box">
-              <div class="kpi-label"><span>Total Dana Ditempatkan</span><i class="fa-solid fa-briefcase" style="color:var(--navy);"></i></div>
-              <div class="kpi-value tabular">${formatRp(totalInvested)}</div>
-              <div class="kpi-note">${myHoldings.length} penempatan aktif</div>
-            </div>
-            <div class="kpi-box">
-              <div class="kpi-label"><span>Estimasi Imbal Hasil / Tahun</span><i class="fa-solid fa-chart-line" style="color:var(--success);"></i></div>
-              <div class="kpi-value tabular" style="color:var(--success);">${formatRp(estAnnualYield)}</div>
-              <div class="kpi-note">Berdasarkan proyeksi ROI mitra</div>
-            </div>
-            <div class="kpi-box">
-              <div class="kpi-label"><span>Dana Simulasi Tersedia</span><i class="fa-solid fa-wallet" style="color:var(--champagne-gold);"></i></div>
-              <div class="kpi-value tabular">${formatRp(appState.currentSession.investorBalance)}</div>
-              <div class="kpi-note">Siap dialokasikan ke peluang baru</div>
-            </div>
-          </div>
-
-          <div class="chart-grid">
-            <div class="panel" style="margin-bottom:0;">
-              <div class="panel-head"><h3>Alokasi Modal per Perusahaan</h3><span class="demo-tag">Data Demonstrasi</span></div>
-              <div class="chart-container"><canvas id="chart-inv-alloc"></canvas></div>
-            </div>
-            <div class="panel" style="margin-bottom:0;">
-              <div class="panel-head"><h3>Estimasi Imbal Hasil Tahunan (Juta Rp)</h3><span class="badge badge-gold">Proyeksi</span></div>
-              <div class="chart-container"><canvas id="chart-inv-yield"></canvas></div>
-            </div>
-          </div>
-        `;
-
-        renderChart('chart-inv-alloc', {
-          type: 'doughnut',
-          data: {
-            labels: myHoldings.map(h => h.businessName),
-            datasets: [{
-              data: myHoldings.map(h => h.amount),
-              backgroundColor: ['#101C2C', '#C5A46D', '#D6A6AD', '#233B53']
-            }]
-          },
-          options: { responsive: true, maintainAspectRatio: false }
-        });
-
-        renderChart('chart-inv-yield', {
-          type: 'bar',
-          data: {
-            labels: myHoldings.map(h => h.businessName),
-            datasets: [{
-              label: 'Estimasi Imbal Hasil / Tahun (Juta Rp)',
-              data: myHoldings.map(h => Number(((h.amount * h.estRoi / 100) / 1000000).toFixed(2))),
-              backgroundColor: '#233B53',
-              borderRadius: 6
-            }]
-          },
-          options: { responsive: true, maintainAspectRatio: false }
-        });
-      } else if (tabKey === 'jelajahi') {
-        container.innerHTML = `
-          <div class="grid-2">
-            ${Object.values(appState.businesses).map(b => {
-              const inc = b.incomes.reduce((s, x) => s + x.amount, 0);
-              const exp = b.expenses.reduce((s, x) => s + x.amount, 0);
-              return `
-                <div class="card">
-                  <div class="card-body">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                      <h3 class="card-title">${b.name}</h3>
-                      <span class="badge badge-navy">${b.category}</span>
-                    </div>
-                    <div class="card-sub">${b.legalName} • ${b.location}</div>
-                    <p class="card-desc">${b.description}</p>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:12px; background:var(--ivory-card); border-radius:9px; margin-bottom:14px; font-size:0.84rem;">
-                      <div><span style="color:var(--text-muted); display:block;">Pendapatan Berjalan</span><strong class="tabular">${formatRp(inc)}</strong></div>
-                      <div><span style="color:var(--text-muted); display:block;">Kebutuhan Modal</span><strong class="tabular">${formatRp(b.investment.capitalNeeded)}</strong></div>
-                    </div>
-                    <button class="btn btn-navy btn-sm" onclick="renderInvestorTab('peluang', document.querySelectorAll('#sidebar-investor .menu-main-btn')[2])">Lihat Peluang Pendanaan</button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-      } else if (tabKey === 'peluang') {
-        container.innerHTML = `
-          <div class="grid-2">
-            ${Object.values(appState.businesses).map(b => {
-              const inv = b.investment;
-              const pct = Math.min(100, Math.round((inv.capitalRaised / inv.capitalNeeded) * 100));
-              return `
-                <div class="card">
-                  <div class="card-body">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
-                      <div>
-                        <span class="demo-tag" style="margin-bottom:5px;">Data Demonstrasi</span>
-                        <h3 class="card-title">${b.name} — ${inv.title}</h3>
-                      </div>
-                      <span class="badge badge-gold">Est. ROI ${inv.estRoi}% / thn</span>
-                    </div>
-                    <p class="card-desc">${inv.projectionNote}</p>
-                    <div>
-                      <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:600;">
-                        <span>Terkumpul: <strong class="tabular">${formatRp(inv.capitalRaised)}</strong> (${pct}%)</span>
-                        <span class="tabular">Target: ${formatRp(inv.capitalNeeded)}</span>
-                      </div>
-                      <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
-                      <span style="font-size:0.82rem; color:var(--text-muted);">Tenor ${inv.tenor} • Min. <strong class="tabular">${formatRp(inv.minTicket)}</strong></span>
-                      <button class="btn btn-accent btn-sm" onclick="openInvestCommitModal('${b.id}')">Simulasi Pendanaan</button>
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        `;
-      } else if (tabKey === 'portofolio') {
-        container.innerHTML = `
-          <div class="panel">
-            <div class="panel-head">
-              <h3>Portofolio Investasi Aktif</h3>
-              <span class="demo-tag">Data Demonstrasi</span>
-            </div>
-            <div class="table-responsive">
-              <table>
-                <thead><tr><th>Tanggal</th><th>Perusahaan</th><th>Sektor</th><th>Nominal Ditempatkan</th><th>Est. ROI</th><th>Est. Imbal Hasil / Thn</th><th>Tenor</th><th>Status</th></tr></thead>
-                <tbody>
-                  ${myHoldings.map(h => `
-                    <tr>
-                      <td>${h.date}</td>
-                      <td><strong>${h.businessName}</strong></td>
-                      <td>${h.category}</td>
-                      <td class="tabular"><strong>${formatRp(h.amount)}</strong></td>
-                      <td class="tabular">${h.estRoi}%</td>
-                      <td class="tabular" style="color:var(--success); font-weight:700;">+ ${formatRp(h.amount * h.estRoi / 100)}</td>
-                      <td>${h.tenor}</td>
-                      <td><span class="badge badge-success">${h.status}</span></td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      } else if (tabKey === 'profil') {
-        const s = appState.currentSession;
-        container.innerHTML = `
-          <div class="panel">
-            <div class="panel-head"><h3>Profil Investor</h3></div>
-            <form onsubmit="saveInvestorProfile(event)">
-              <div class="grid-2">
-                <div class="form-group">
-                  <label>Nama Lengkap Investor</label>
-                  <input type="text" id="ip-name" class="form-control" value="${s.investorName}" required />
-                </div>
-                <div class="form-group">
-                  <label>Email Investor</label>
-                  <input type="email" id="ip-email" class="form-control" value="${s.investorEmail}" required />
-                </div>
-              </div>
-              <button type="submit" class="btn btn-accent">Simpan Profil Investor</button>
-            </form>
-          </div>
-        `;
-      }
-    }
-
-    let currentInvestTargetBiz = null;
-    function openInvestCommitModal(bizId) {
-      currentInvestTargetBiz = appState.businesses[bizId];
-      if (!currentInvestTargetBiz) return;
-      const inv = currentInvestTargetBiz.investment;
-      document.getElementById('invest-biz-id').value = bizId;
-      document.getElementById('invest-nominal').value = inv.minTicket;
-      document.getElementById('invest-nominal').min = inv.minTicket;
-      document.getElementById('invest-biz-summary').innerHTML = `
-        <h4>${currentInvestTargetBiz.name} — ${inv.title}</h4>
-        <div style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">Estimasi ROI: <strong>${inv.estRoi}% / tahun</strong> • Tenor: <strong>${inv.tenor}</strong></div>
-      `;
-      recalcInvestModal();
-      openModal('modal-invest-commit');
-    }
-
-    function recalcInvestModal() {
-      if (!currentInvestTargetBiz) return;
-      const nominal = Math.max(0, parseInt(document.getElementById('invest-nominal').value || 0, 10));
-      const yieldVal = nominal * (currentInvestTargetBiz.investment.estRoi / 100);
-      document.getElementById('invest-est-yield').textContent = formatRp(yieldVal);
-      document.getElementById('invest-rem-cash').textContent = formatRp(Math.max(0, appState.currentSession.investorBalance - nominal));
-    }
-
-    function submitInvestorFunding(e) {
-      e.preventDefault();
-      if (!currentInvestTargetBiz) return;
-      const nominal = parseInt(document.getElementById('invest-nominal').value, 10);
-      if (nominal > appState.currentSession.investorBalance) {
-        showToast('Dana simulasi tidak mencukupi.');
+    function openExcelWizard(entityKey) {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library SheetJS sedang dimuat. Pastikan koneksi internet aktif lalu coba kembali.');
         return;
       }
-
-      appState.currentSession.investorBalance -= nominal;
-      currentInvestTargetBiz.investment.capitalRaised = Math.min(
-        currentInvestTargetBiz.investment.capitalNeeded,
-        currentInvestTargetBiz.investment.capitalRaised + nominal
-      );
-
-      appState.investorHoldings.unshift({
-        id: 'INV-' + Date.now(),
-        date: '2026-12-14',
-        investorName: appState.currentSession.investorName,
-        businessId: currentInvestTargetBiz.id,
-        businessName: currentInvestTargetBiz.name,
-        category: currentInvestTargetBiz.category,
-        amount: nominal,
-        estRoi: currentInvestTargetBiz.investment.estRoi,
-        tenor: currentInvestTargetBiz.investment.tenor,
-        status: 'Aktif'
-      });
-
-      saveState();
-      closeModal('modal-invest-commit');
-      document.getElementById('inv-balance-pill').textContent = formatRp(appState.currentSession.investorBalance);
-      renderInvestorTab('portofolio', document.querySelectorAll('#sidebar-investor .menu-main-btn')[3]);
-      showToast('Komitmen pendanaan simulasi ke ' + currentInvestTargetBiz.name + ' berhasil dicatat!');
+      currentExcelState.entity = entityKey || 'produk';
+      document.getElementById('excel-entity-select').value = currentExcelState.entity;
+      clearExcelPreview();
+      onExcelEntityChange();
+      openModal('modal-excel-wizard');
     }
 
-    function saveInvestorProfile(e) {
-      e.preventDefault();
-      appState.currentSession.investorName = document.getElementById('ip-name').value.trim();
-      appState.currentSession.investorEmail = document.getElementById('ip-email').value.trim();
-      saveState();
-      document.getElementById('inv-sidebar-name').textContent = appState.currentSession.investorName;
-      showToast('Profil investor berhasil diperbarui.');
+    function onExcelEntityChange() {
+      const entityKey = document.getElementById('excel-entity-select').value;
+      currentExcelState.entity = entityKey;
+      const schema = EXCEL_SCHEMAS[entityKey];
+      document.getElementById('excel-schema-hint').innerHTML = `
+        <strong>Kolom Template:</strong> ${schema.headers.join(' • ')}<br/>
+        <span style="color:var(--deep-blue);"><i class="fa-solid fa-circle-info"></i> ${schema.hint}</span>
+      `;
+      document.getElementById('mode-desc-add').textContent = schema.modeAddDesc;
+      document.getElementById('mode-desc-update').textContent = schema.modeUpdateDesc;
+      clearExcelPreview();
     }
 
-    // ==================== INITIALIZE ====================
-    renderLandingSections();
-  </script>
-</body>
-</html>
+    function setExcelImportMode(mode) {
+      currentExcelState.importMode = mode;
+      document.getElementById('mode-card-add').classList.toggle('active', mode === 'add');
+      document.getElementById('mode-card-update').classList.toggle('active', mode === 'update');
+    }
+
+    function clearExcelPreview() {
+      currentExcelState.parsedRows = [];
+      currentExcelState.headerErrors = [];
+      currentExcelState.fileName = '';
+      const fileInp = document.getElementById('excel-file-input');
+      if (fileInp) fileInp.value = '';
+      document.getElementById('excel-preview-area').style.display = 'none';
+    }
+
+    // Download Excel Template using SheetJS
+    function downloadSelectedExcelTemplate() {
+      const entityKey = document.getElementById('excel-entity-select').value;
+      downloadExcelTemplateByKey(entityKey);
+    }
+
+    function downloadExcelTemplateByKey(entityKey) {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library SheetJS belum siap.');
+        return;
+      }
+      const schema = EXCEL
